@@ -7,6 +7,8 @@ namespace TimeLocked;
 
 public static class TimeLocked
 {
+    public const string TimeTotemId = "Bioth.TimeTotem";
+
     private static ModEntry _mod;
     private static IModHelper _helper;
     private static ModConfig _config;
@@ -45,7 +47,7 @@ public static class TimeLocked
 
             var timeTotem = new ObjectData
             {
-                Name = "Bioth.TimeTotem",
+                Name = TimeTotemId,
                 DisplayName = _helper.Translation.Get("time-totem-name"),
                 Description = _helper.Translation.Get("time-totem-description"),
                 Type = "Basic",

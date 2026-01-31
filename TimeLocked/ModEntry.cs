@@ -7,22 +7,21 @@ namespace TimeLocked;
 
 /// <summary>The mod entry point.</summary>
 // ReSharper disable once ClassNeverInstantiated.Global
-public partial class ModEntry : Mod
+public class ModEntry : Mod
 {
-    public static IMonitor SMonitor;
-
+    //public static IMonitor SMonitor;
     //public static IModHelper SHelper;
     //public static ModEntry context;
-    
+
     public static ModConfig Config;
-    
+
     /// <summary>The mod entry point, called after the mod is first loaded.</summary>
     /// <param name="helper">Provides simplified APIs for writing mods.</param>
     public override void Entry(IModHelper helper)
     {
         Config = Helper.ReadConfig<ModConfig>();
 
-        SMonitor = Monitor;
+        //SMonitor = Monitor;
 
         TimeLocked.Initialize(this, helper);
 
@@ -33,14 +32,27 @@ public partial class ModEntry : Mod
         var harmony = new Harmony(ModManifest.UniqueID);
         harmony.Patch(
             AccessTools.Method(typeof(Game1), "_newDayAfterFade"),
-            // new HarmonyMethod(typeof(ModEntry), nameof(Game1__newDayAfterFade_Prefix))
             new HarmonyMethod(typeof(TimeLocked), nameof(TimeLocked.LoopDayPerhaps))
+            // new HarmonyMethod(typeof(ModEntry), nameof(Game1__newDayAfterFade_Prefix))
         );
     }
 
     private static void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
     {
         if (e.Button == Config.ToggleModKey) TimeLocked.ToggleEnabled();
+        
+        if (
+            e.Button.IsActionButton()
+            && Context.CanPlayerMove
+            && Game1.player.CurrentItem != null
+            && Game1.player.CurrentItem.ItemId == TimeLocked.TimeTotemId
+        )
+        {
+            Game1.addHUDMessage(new HUDMessage(
+                "Tomorrow will be another day.",
+                HUDMessage.achievement_type
+            ));
+        }
     }
 
     private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
