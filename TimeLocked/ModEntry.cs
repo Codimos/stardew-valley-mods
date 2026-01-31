@@ -9,17 +9,13 @@ namespace TimeLocked;
 // ReSharper disable once ClassNeverInstantiated.Global
 public class ModEntry : Mod
 {
-    //public static IMonitor SMonitor;
-    //public static IModHelper SHelper;
-    //public static ModEntry context;
-
-    public static ModConfig Config;
+    private static ModConfig _config;
 
     /// <summary>The mod entry point, called after the mod is first loaded.</summary>
     /// <param name="helper">Provides simplified APIs for writing mods.</param>
     public override void Entry(IModHelper helper)
     {
-        Config = Helper.ReadConfig<ModConfig>();
+        _config = helper.ReadConfig<ModConfig>();
 
         //SMonitor = Monitor;
 
@@ -39,20 +35,14 @@ public class ModEntry : Mod
 
     private static void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
     {
-        if (e.Button == Config.ToggleModKey) TimeLocked.ToggleEnabled();
-        
+        if (e.Button == _config.ToggleModKey) TimeLocked.ToggleEnabled();
+
+        // FIXME: this should be false when the player is asking to open a chest or shop or whatever HELP NEEDED
         if (
             e.Button.IsActionButton()
-            && Context.CanPlayerMove
-            && Game1.player.CurrentItem != null
-            && Game1.player.CurrentItem.ItemId == TimeLocked.TimeTotemId
+            && TimeLocked.CanUseTimeTotemRightNow()
         )
-        {
-            Game1.addHUDMessage(new HUDMessage(
-                "Tomorrow will be another day.",
-                HUDMessage.achievement_type
-            ));
-        }
+            TimeLocked.DoUseTimeTotemRightNow();
     }
 
     private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
@@ -65,7 +55,7 @@ public class ModEntry : Mod
     /// <param name="e">The event data.</param>
     private static void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
     {
-        TimeLocked.AddTimeTotemObject(e);
+        TimeLocked.RegisterTimeTotemObject(e);
     }
 
     // TODO: move this to a static method of ModConfig ?
@@ -78,28 +68,28 @@ public class ModEntry : Mod
         // Register our mod
         configMenu.Register(
             ModManifest,
-            () => Config = new ModConfig(),
-            () => Helper.WriteConfig(Config)
+            () => _config = new ModConfig(),
+            () => Helper.WriteConfig(_config)
         );
 
         // Register our options
         configMenu.AddBoolOption(
             ModManifest,
             name: () => "Mod Enabled?",
-            getValue: () => Config.EnableMod,
-            setValue: value => Config.EnableMod = value
+            getValue: () => _config.EnableMod,
+            setValue: value => _config.EnableMod = value
         );
         configMenu.AddBoolOption(
             ModManifest,
             name: () => "Show Message?",
-            getValue: () => Config.ShowMessage,
-            setValue: value => Config.ShowMessage = value
+            getValue: () => _config.ShowMessage,
+            setValue: value => _config.ShowMessage = value
         );
         configMenu.AddKeybind(
             ModManifest,
             name: () => "Toggle Mod Key",
-            getValue: () => Config.ToggleModKey,
-            setValue: value => Config.ToggleModKey = value
+            getValue: () => _config.ToggleModKey,
+            setValue: value => _config.ToggleModKey = value
         );
     }
 }

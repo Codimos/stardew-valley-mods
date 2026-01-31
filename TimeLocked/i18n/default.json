@@ -1,5 +1,7 @@
 ﻿{
-  "mod-enabled-x": "Time Lock Enabled: {0}",
+  "feedback-mod-enabled": "Time is now Locked.",
+  "feedback-mod-disabled": "The Time Lock was released.",
+  "feedback-time-totem-usage": "Tomorrow will be another day.",
   "time-totem-name": "Time Totem",
-  "time-totem-description": "Time is an illusion."
+  "time-totem-description": "Dislikes chests.  Time is an illusion."
 }
