@@ -1,0 +1,8 @@
+# C#
+/*/bin
+/*/obj
+*.DotSettings.user
+# IDE
+/.idea
+# TMP
+.~lock*
