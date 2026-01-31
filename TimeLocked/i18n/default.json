@@ -1,3 +1,5 @@
 ﻿{
-  "mod-enabled-x": "Time Lock Enabled: {0}"
+  "mod-enabled-x": "Time Lock Enabled: {0}",
+  "time-totem-name": "Time Totem",
+  "time-totem-description": "Time is an illusion."
 }

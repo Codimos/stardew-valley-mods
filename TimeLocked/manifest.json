@@ -2,13 +2,13 @@
   "Name": "Time Locked",
   "Author": "Bioth",
   "Version": "0.1.0",
-  "Description": "You are locked in a time loop.  Find the Groundhog, and together, solutions to this dire predicament.",
+  "Description": "You are locked in a time loop.  Thankfully, the sun is not about to go supernova.  Find the Groundhog, and together, solutions to this dire predicament.",
   "UniqueID": "Bioth.TimeLocked",
   "EntryDll": "TimeLocked.dll",
   "MinimumApiVersion": "3.13.0",
   "ModUpdater": {
-    "Repository": "stardew-valley-mods",
     "User": "Goutte",
+    "Repository": "stardew-valley-mods",
     "Directory": "_releases",
     "ModFolder": "TimeLocked"
   },
