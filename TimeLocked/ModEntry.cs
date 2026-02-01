@@ -10,14 +10,14 @@ namespace TimeLocked;
 public class ModEntry : Mod
 {
     private static ModConfig _config;
+    private static Mod _mod;
 
     /// <summary>The mod entry point, called after the mod is first loaded.</summary>
     /// <param name="helper">Provides simplified APIs for writing mods.</param>
     public override void Entry(IModHelper helper)
     {
+        _mod = this;
         _config = helper.ReadConfig<ModConfig>();
-
-        //SMonitor = Monitor;
 
         TimeLocked.Initialize(this, helper);
 
@@ -43,6 +43,11 @@ public class ModEntry : Mod
             && TimeLocked.CanUseTimeTotemRightNow()
         )
             TimeLocked.DoUseTimeTotemRightNow();
+
+        
+        
+        if (e.Button.IsActionButton())
+            _mod?.Monitor.Log($"Grabbed Tile {_mod.Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}", LogLevel.Info);
     }
 
     private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
@@ -56,6 +61,8 @@ public class ModEntry : Mod
     private static void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
     {
         TimeLocked.RegisterTimeTotemObject(e);
+        TimeLocked.RegisterGroundhogShop(e);
+        TimeLocked.RegisterGroundhogShopTile(e);
     }
 
     // TODO: move this to a static method of ModConfig ?

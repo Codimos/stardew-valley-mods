@@ -1,14 +1,23 @@
+using System.Collections.Generic;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
+using StardewValley.GameData;
 using StardewValley.GameData.Objects;
+using StardewValley.GameData.Shops;
+using xTile;
+using xTile.Dimensions;
+using xTile.ObjectModel;
+using xTile.Tiles;
 
 namespace TimeLocked;
 
+// https://stardewvalleywiki.com/Modding:Index
 public static class TimeLocked
 {
-    // ReSharper disable once MemberCanBePrivate.Global
-    public const string TimeTotemId = "Bioth.TimeTotem";
+    // ReSharper disable twice MemberCanBePrivate.Global
+    public const string TimeTotemId = "Bioth.TimeLocked_TimeTotem";
+    public const string GroundhogShopId = "Bioth.TimeLocked_GroundhogShop";
 
     private static Mod _mod;
     private static IModHelper _helper;
@@ -43,7 +52,7 @@ public static class TimeLocked
         //_mod.Monitor.Log($"OnAssetRequested {e.NameWithoutLocale}", LogLevel.Info);
 
         if (!e.NameWithoutLocale.IsEquivalentTo("Data/Objects")) return;
-        
+
         // Let's keep an eye on possible multiple registrations (Name != NameWithoutLocale)
         _mod.Monitor.Log($"Injecting {TimeTotemId} object into {e.Name}", LogLevel.Debug);
 
@@ -68,6 +77,212 @@ public static class TimeLocked
             // Somehow, editing the Dictionary also edits the original `asset` object ?
             data[timeTotem.Name] = timeTotem;
         });
+    }
+
+    public static void RegisterGroundhogShop(AssetRequestedEventArgs e)
+    {
+        // NOTE: Stardew Valley requests Data/Objects only once, at the very beginning.
+        //_mod.Monitor.Log($"OnAssetRequested {e.NameWithoutLocale}", LogLevel.Info);
+
+        if (!e.NameWithoutLocale.IsEquivalentTo("Data/Shops")) return;
+
+        // Let's keep an eye on possible multiple registrations (Name != NameWithoutLocale)
+        _mod.Monitor.Log($"Injecting Groundhog Shop into {e.Name}", LogLevel.Debug);
+
+        e.Edit(asset =>
+        {
+            var data = asset.AsDictionary<string, ShopData>().Data;
+
+            var groundhogShop = new ShopData
+            {
+                Items = new List<ShopItemData>
+                {
+                    new()
+                    {
+                        Id = TimeTotemId + "_ShopItem1",
+                        ItemId = "(O)" + TimeTotemId,
+                        // RandomItemId = null,
+                        MaxItems = 1,
+                        MinStack = 1,
+                        MaxStack = 1,
+                        Quality = 0,
+                        // ObjectInternalName = null,
+                        // ObjectDisplayName = null,
+                        // ObjectColor = null,
+                        // ToolUpgradeLevel = 0,
+                        // IsRecipe = false,
+                        // StackModifiers = null,
+                        // StackModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                        // QualityModifiers = null,
+                        // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                        // ModData = null,
+                        // PerItemCondition = null,
+                        
+                        // https://stardewvalleywiki.com/Modding:Game_state_queries#Meta
+                        Condition = "DAY_OF_MONTH 5,!PLAYER_HAS_MAIL Host 666999",
+                        // Condition = "ANY \"DAY_OF_MONTH 5\" \"DAY_OF_MONTH 6\"",
+                        
+                        // https://stardewvalleywiki.com/Modding:Trigger_actions
+                        ActionsOnPurchase = new List<string>
+                        {
+                            "AddMail Host 666999 received",
+                        },
+                        // CustomFields = null,
+                        TradeItemId = "(O)233",
+                        TradeItemAmount = 2,
+                        // Price = 0,
+                        // ApplyProfitMargins = null,
+                        AvailableStock = 1,
+                        AvailableStockLimit = LimitedStockMode.Global,
+                        AvoidRepeat = true,
+                        // UseObjectDataPrice = false,
+                        // IgnoreShopPriceModifiers = false,
+                        // PriceModifiers = null,
+                        // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                        // AvailableStockModifiers = null,
+                        // AvailableStockModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                    },
+
+                    new()
+                    {
+                        Id = TimeTotemId + "_ShopItem2",
+                        ItemId = "(O)" + TimeTotemId,
+                        // RandomItemId = null,
+                        MaxItems = 1,
+                        MinStack = 1,
+                        MaxStack = 1,
+                        Quality = 0,
+                        // ObjectInternalName = null,
+                        // ObjectDisplayName = null,
+                        // ObjectColor = null,
+                        // ToolUpgradeLevel = 0,
+                        // IsRecipe = false,
+                        // StackModifiers = null,
+                        // StackModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                        // QualityModifiers = null,
+                        // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                        // ModData = null,
+                        // PerItemCondition = null,
+                        Condition = "DAY_OF_MONTH 6",
+                        // ActionsOnPurchase = null,
+                        // CustomFields = null,
+                        TradeItemId = "(O)333",
+                        TradeItemAmount = 2,
+                        // Price = 0,
+                        // ApplyProfitMargins = null,
+                        AvailableStock = 1,
+                        AvailableStockLimit = LimitedStockMode.Global,
+                        AvoidRepeat = true,
+                        // UseObjectDataPrice = false,
+                        // IgnoreShopPriceModifiers = false,
+                        // PriceModifiers = null,
+                        // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                        // AvailableStockModifiers = null,
+                        // AvailableStockModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                    }
+                },
+                // Currency = 0,
+                // StackSizeVisibility = null,
+                // OpenSound = null,
+                // PurchaseSound = null,
+                // PurchaseRepeatSound = null,
+                // ApplyProfitMargins = null,
+                // PriceModifiers = null,
+                // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                // Owners = null,
+                // VisualTheme = null,
+                // SalableItemTags = null,
+                CustomFields = null
+            };
+
+            data[GroundhogShopId] = groundhogShop;
+        });
+    }
+
+    public static void RegisterGroundhogShopTile(AssetRequestedEventArgs e)
+    {
+        if (e.Name.StartsWith("Maps/"))
+            _mod.Monitor.Log($"Map asset requested: {e.Name}", LogLevel.Info);
+
+        if (e.Name.IsEquivalentTo("Maps/Backwoods"))
+            e.Edit(asset =>
+            {
+                var editor = asset.AsMap();
+                var map = editor.Data;
+
+                _mod.Monitor.Log($"Layers available in Backwoods: {map.Layers}", LogLevel.Info);
+
+
+                // var tile = GetTile(map, "Buildings", 25, 8);
+                var tile = GetTile(map, "Back", 25, 8);
+                if (tile == null)
+                {
+                    _mod.Monitor.Log("Cannot find shop tile!", LogLevel.Warn);
+                    return;
+                }
+
+                // // get a property value
+                // string diggable = tile.TileIndexProperties.TryGetValue("Diggable", out PropertyValue rawDiggable) || tile.Properties.TryGetValue("Diggable", out rawDiggable)
+                //     ? rawDiggable?.ToString()
+                //     : null;
+
+                var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
+                // tile.Properties["Action"] = $"OpenShop {TimeLocked.GroundhogShopId}";
+                tile.Properties["Action"] = prop;
+                _mod.Monitor.Log($"Added property: {prop}", LogLevel.Info);
+            });
+
+        if (e.Name.IsEquivalentTo("Maps/ScienceHouse"))
+            e.Edit(asset =>
+            {
+                var editor = asset.AsMap();
+                var map = editor.Data;
+
+                var tile = GetTile(map, "Buildings", 1, 18);
+                if (tile == null)
+                {
+                    _mod.Monitor.Log("Cannot find shop's building tile!", LogLevel.Warn);
+                    return;
+                }
+
+                var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
+                tile.Properties["Action"] = prop;
+                _mod.Monitor.Log($"Added property: {prop}", LogLevel.Info);
+            });
+        
+        
+        if (e.Name.IsEquivalentTo("Maps/FarmHouse"))
+            e.Edit(asset =>
+            {
+                var editor = asset.AsMap();
+                var map = editor.Data;
+
+                var tile = GetTile(map, "Buildings", 4, 11);
+                if (tile == null)
+                {
+                    _mod.Monitor.Log("Cannot find shop's farmhouse tile!", LogLevel.Warn);
+                    return;
+                }
+
+                var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
+                tile.Properties["Action"] = prop;
+                
+                _mod.Monitor.Log($"Added property: {prop}", LogLevel.Debug);
+            });
+    }
+
+    /// <summary>Get a tile from the map.</summary>
+    /// <param name="map">The map instance.</param>
+    /// <param name="layerName">The name of the layer from which to get a tile.</param>
+    /// <param name="tileX">The X position measured in tiles.</param>
+    /// <param name="tileY">The Y position measured in tiles.</param>
+    /// <returns>Returns the tile if found, else <c>null</c>.</returns>
+    private static Tile GetTile(Map map, string layerName, int tileX, int tileY)
+    {
+        var layer = map.GetLayer(layerName);
+        var pixelPosition = new Location(tileX * Game1.tileSize, tileY * Game1.tileSize);
+
+        return layer.PickTile(pixelPosition, Game1.viewport.Size);
     }
 
     public static bool CanUseTimeTotemRightNow()
@@ -98,6 +313,38 @@ public static class TimeLocked
         ));
     }
 
+
+    public static bool CanInteractWithGroundhogRightNow()
+    {
+        var clickedTile = _helper.Input.GetCursorPosition().GrabTile;
+
+        _mod.Monitor.Log($"Clicked on {clickedTile}", LogLevel.Info);
+
+        //check if there is a tile property on Buildings layer
+        //IPropertyCollection tileProperty = TileUtility.GetTileProperty(Game1.currentLocation, "Buildings", clickedTile);
+
+        return true;
+    }
+
+    public static bool CanOpenGroundhogShopRightNow()
+    {
+        return !IsAlreadyAdvancingToNextDay()
+               && CanInteractWithGroundhogRightNow()
+               && Context.IsPlayerFree
+               && Context.CanPlayerMove
+               && Game1.player.CurrentItem == null;
+    }
+
+    public static void DoOpenGroundhogShopRightNow()
+    {
+        // if (ShopManager.ItemShops.ContainsKey(shopName))
+        // {
+        //     //stop the click action from going through after the menu has been opened
+        //     this.Helper.Input.Suppress(e.Button);
+        //     ShopManager.ItemShops[shopName].DisplayShop();
+        // }
+    }
+
     public static bool IsAlreadyAdvancingToNextDay()
     {
         return _shouldAdvanceToNextDay || !_config.EnableMod;
@@ -111,11 +358,11 @@ public static class TimeLocked
     public static void LoopDayPerhaps()
     {
         if (!_config.EnableMod) return;
-        
+
         // TBD: do we even need to check the year and the season here ?
         _mod.Monitor.Log($"Day was {Game1.dayOfMonth}th of {Game1.currentSeason}, year {Game1.year}", LogLevel.Info);
         if (Game1.dayOfMonth == 0 && Game1.year == 1 && Game1.currentSeason == "spring") return;
-        
+
         if (_shouldAdvanceToNextDay)
         {
             _mod.Monitor.Log($"Advancing after {Utility.getDateString()}", LogLevel.Debug);
