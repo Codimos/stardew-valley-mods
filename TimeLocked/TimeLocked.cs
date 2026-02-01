@@ -18,6 +18,7 @@ public static class TimeLocked
     // ReSharper disable twice MemberCanBePrivate.Global
     public const string TimeTotemId = "Bioth.TimeLocked_TimeTotem";
     public const string GroundhogShopId = "Bioth.TimeLocked_GroundhogShop";
+    public const string WorldHasTimeTotemStateQueryId = "Bioth.TimeLocked_WorldHasTimeTotem";
 
     private static Mod _mod;
     private static IModHelper _helper;
@@ -79,6 +80,19 @@ public static class TimeLocked
         });
     }
 
+    /// <summary>
+    /// Register our own game state query about whether at least one time totem was found in the world, or not.
+    /// This one helps the groundhog shop know whether to offer the sale of a time totem or not.
+    /// https://stardewvalleywiki.com/Modding:Game_state_queries#Extensibility
+    /// </summary>
+    public static void RegisterWorldHasTimeTotemStateQuery()
+    {
+        GameStateQuery.Register(
+            TimeLocked.WorldHasTimeTotemStateQueryId,
+            (query, context) => TimeLocked.IsTodaysTimeTotemInWorldAlready()
+        );
+    }
+    
     public static void RegisterGroundhogShop(AssetRequestedEventArgs e)
     {
         // NOTE: Stardew Valley requests Data/Objects only once, at the very beginning.
@@ -134,7 +148,7 @@ public static class TimeLocked
                         // ApplyProfitMargins = null,
                         AvailableStock = 1,
                         AvailableStockLimit = LimitedStockMode.Global,
-                        AvoidRepeat = true,
+                        // AvoidRepeat = true,
                         // UseObjectDataPrice = false,
                         // IgnoreShopPriceModifiers = false,
                         // PriceModifiers = null,
@@ -163,16 +177,16 @@ public static class TimeLocked
                         // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
                         // ModData = null,
                         // PerItemCondition = null,
-                        Condition = "DAY_OF_MONTH 6",
+                        Condition = $"DAY_OF_MONTH 6, !{WorldHasTimeTotemStateQueryId}",
                         // ActionsOnPurchase = null,
-                        // CustomFields = null,
+                        //CustomFields = null,
                         TradeItemId = "(O)333",
                         TradeItemAmount = 2,
                         // Price = 0,
                         // ApplyProfitMargins = null,
                         AvailableStock = 1,
                         AvailableStockLimit = LimitedStockMode.Global,
-                        AvoidRepeat = true,
+                        // AvoidRepeat = true,
                         // UseObjectDataPrice = false,
                         // IgnoreShopPriceModifiers = false,
                         // PriceModifiers = null,
@@ -192,7 +206,7 @@ public static class TimeLocked
                 // Owners = null,
                 // VisualTheme = null,
                 // SalableItemTags = null,
-                CustomFields = null
+                // CustomFields = null,
             };
 
             data[GroundhogShopId] = groundhogShop;
@@ -343,6 +357,11 @@ public static class TimeLocked
         //     this.Helper.Input.Suppress(e.Button);
         //     ShopManager.ItemShops[shopName].DisplayShop();
         // }
+    }
+
+    public static bool IsTodaysTimeTotemInWorldAlready()
+    {
+        return ! Utility.ForEachItem(item => item.ItemId != TimeTotemId);
     }
 
     public static bool IsAlreadyAdvancingToNextDay()

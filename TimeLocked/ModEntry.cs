@@ -5,12 +5,12 @@ using StardewValley;
 
 namespace TimeLocked;
 
-/// <summary>The mod entry point.</summary>
 // ReSharper disable once ClassNeverInstantiated.Global
+/// <summary>The mod entry point.</summary>
 public class ModEntry : Mod
 {
-    private static ModConfig _config;
     private static Mod _mod;
+    private static ModConfig _config;
 
     /// <summary>The mod entry point, called after the mod is first loaded.</summary>
     /// <param name="helper">Provides simplified APIs for writing mods.</param>
@@ -29,7 +29,6 @@ public class ModEntry : Mod
         harmony.Patch(
             AccessTools.Method(typeof(Game1), "_newDayAfterFade"),
             new HarmonyMethod(typeof(TimeLocked), nameof(TimeLocked.LoopDayPerhaps))
-            // new HarmonyMethod(typeof(ModEntry), nameof(Game1__newDayAfterFade_Prefix))
         );
     }
 
@@ -40,24 +39,30 @@ public class ModEntry : Mod
         // FIXME: this should be false when the player is asking to open a chest or shop or whatever HELP NEEDED
         if (
             e.Button.IsActionButton()
+            && !e.IsSuppressed()
             && TimeLocked.CanUseTimeTotemRightNow()
         )
             TimeLocked.DoUseTimeTotemRightNow();
 
-        
-        
         if (e.Button.IsActionButton())
-            _mod?.Monitor.Log($"Grabbed Tile {_mod.Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}", LogLevel.Info);
+        {
+            _mod?.Monitor.Log(
+                $"Grabbed Tile {_mod.Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}",
+                LogLevel.Info);
+
+            // Lists all available object ids (not the ones in the current game)
+            //_mod?.Monitor.Log($"Object keys: {Game1.objectData.Keys.Join()}", LogLevel.Info);
+            
+            //_mod?.Monitor.Log($"Today's Time Totem is in game: {TimeLocked.IsTodaysTimeTotemInWorldAlready()}", LogLevel.Info);
+        }
     }
 
     private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
     {
         RegisterWithGenericModConfigMenu();
+        TimeLocked.RegisterWorldHasTimeTotemStateQuery();
     }
-
-    /// <inheritdoc cref="IContentEvents.AssetRequested" />
-    /// <param name="sender">The event sender.</param>
-    /// <param name="e">The event data.</param>
+    
     private static void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
     {
         TimeLocked.RegisterTimeTotemObject(e);
