@@ -65,6 +65,7 @@ public class ModEntry : Mod
     
     private static void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
     {
+        TimeLocked.RegisterObjectSprites(e);
         TimeLocked.RegisterTimeTotemObject(e);
         TimeLocked.RegisterGroundhogShop(e);
         TimeLocked.RegisterGroundhogShopTile(e);

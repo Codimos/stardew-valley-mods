@@ -1,8 +1,8 @@
 using System.Collections.Generic;
+using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
-using StardewValley.GameData;
 using StardewValley.GameData.Objects;
 using StardewValley.GameData.Shops;
 using xTile;
@@ -47,6 +47,12 @@ public static class TimeLocked
             ));
     }
 
+    public static void RegisterObjectSprites(AssetRequestedEventArgs e)
+    {
+        if (!e.NameWithoutLocale.IsEquivalentTo("Mods/Bioth.TimeLocked/Objects")) return;
+        e.LoadFromModFile<Texture2D>("assets/Objects.png", AssetLoadPriority.Medium);
+    }
+
     public static void RegisterTimeTotemObject(AssetRequestedEventArgs e)
     {
         // NOTE: Stardew Valley requests Data/Objects only once, at the very beginning.
@@ -67,12 +73,24 @@ public static class TimeLocked
                 DisplayName = _helper.Translation.Get("time-totem-name"),
                 Description = _helper.Translation.Get("time-totem-description"),
                 Type = "Basic",
+                // Category = 0,
+                // Price = 0,
+                Texture = "Mods/" + "Bioth.TimeLocked" + "/" + "Objects",
+                SpriteIndex = 0,
+                // ColorOverlayFromNextIndex = false,
+                // Edibility = -300,
+                // IsDrink = false,
+                // Buffs = null,
+                // GeodeDropsDefaultItems = false,
+                // GeodeDrops = null,
+                // ArtifactSpotChances = null,
                 CanBeGivenAsGift = false,
                 CanBeTrashed = true,
                 ExcludeFromFishingCollection = true,
                 ExcludeFromShippingCollection = true,
-                // Why not let the traveling cart sell some time totems "from time to time" ?
-                ExcludeFromRandomSale = false
+                ExcludeFromRandomSale = true
+                // ContextTags = null,
+                // CustomFields = null,
             };
 
             // Somehow, editing the Dictionary also edits the original `asset` object ?
@@ -81,18 +99,18 @@ public static class TimeLocked
     }
 
     /// <summary>
-    /// Register our own game state query about whether at least one time totem was found in the world, or not.
-    /// This one helps the groundhog shop know whether to offer the sale of a time totem or not.
-    /// https://stardewvalleywiki.com/Modding:Game_state_queries#Extensibility
+    ///     Register our own game state query about whether at least one time totem was found in the world, or not.
+    ///     This one helps the groundhog shop know whether to offer the sale of a time totem or not.
+    ///     https://stardewvalleywiki.com/Modding:Game_state_queries#Extensibility
     /// </summary>
     public static void RegisterWorldHasTimeTotemStateQuery()
     {
         GameStateQuery.Register(
-            TimeLocked.WorldHasTimeTotemStateQueryId,
-            (query, context) => TimeLocked.IsTodaysTimeTotemInWorldAlready()
+            WorldHasTimeTotemStateQueryId,
+            (query, context) => IsTodaysTimeTotemInWorldAlready()
         );
     }
-    
+
     public static void RegisterGroundhogShop(AssetRequestedEventArgs e)
     {
         // NOTE: Stardew Valley requests Data/Objects only once, at the very beginning.
@@ -131,15 +149,15 @@ public static class TimeLocked
                         // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
                         // ModData = null,
                         // PerItemCondition = null,
-                        
+
                         // https://stardewvalleywiki.com/Modding:Game_state_queries#Meta
                         Condition = "DAY_OF_MONTH 5,!PLAYER_HAS_MAIL Host 666999",
                         // Condition = "ANY \"DAY_OF_MONTH 5\" \"DAY_OF_MONTH 6\"",
-                        
+
                         // https://stardewvalleywiki.com/Modding:Trigger_actions
                         ActionsOnPurchase = new List<string>
                         {
-                            "AddMail Host 666999 received",
+                            "AddMail Host 666999 received"
                         },
                         // CustomFields = null,
                         TradeItemId = "(O)233",
@@ -147,7 +165,7 @@ public static class TimeLocked
                         // Price = 0,
                         // ApplyProfitMargins = null,
                         AvailableStock = 1,
-                        AvailableStockLimit = LimitedStockMode.Global,
+                        AvailableStockLimit = LimitedStockMode.Global
                         // AvoidRepeat = true,
                         // UseObjectDataPrice = false,
                         // IgnoreShopPriceModifiers = false,
@@ -185,7 +203,7 @@ public static class TimeLocked
                         // Price = 0,
                         // ApplyProfitMargins = null,
                         AvailableStock = 1,
-                        AvailableStockLimit = LimitedStockMode.Global,
+                        AvailableStockLimit = LimitedStockMode.Global
                         // AvoidRepeat = true,
                         // UseObjectDataPrice = false,
                         // IgnoreShopPriceModifiers = false,
@@ -194,7 +212,7 @@ public static class TimeLocked
                         // AvailableStockModifiers = null,
                         // AvailableStockModifierMode = QuantityModifier.QuantityModifierMode.Stack,
                     }
-                },
+                }
                 // Currency = 0,
                 // StackSizeVisibility = null,
                 // OpenSound = null,
@@ -263,8 +281,8 @@ public static class TimeLocked
                 tile.Properties["Action"] = prop;
                 _mod.Monitor.Log($"Added property: {prop}", LogLevel.Info);
             });
-        
-        
+
+
         if (e.Name.IsEquivalentTo("Maps/FarmHouse"))
             e.Edit(asset =>
             {
@@ -280,7 +298,7 @@ public static class TimeLocked
 
                 var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
                 tile.Properties["Action"] = prop;
-                
+
                 _mod.Monitor.Log($"Added property: {prop}", LogLevel.Debug);
             });
     }
@@ -361,7 +379,7 @@ public static class TimeLocked
 
     public static bool IsTodaysTimeTotemInWorldAlready()
     {
-        return ! Utility.ForEachItem(item => item.ItemId != TimeTotemId);
+        return !Utility.ForEachItem(item => item.ItemId != TimeTotemId);
     }
 
     public static bool IsAlreadyAdvancingToNextDay()
