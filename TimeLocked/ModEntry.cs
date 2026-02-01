@@ -53,6 +53,7 @@ public class ModEntry : Mod
             // Lists all available object ids (not the ones in the current game)
             //_mod?.Monitor.Log($"Object keys: {Game1.objectData.Keys.Join()}", LogLevel.Info);
             
+            // Checks whether a time totem is in the world somewhere already
             //_mod?.Monitor.Log($"Today's Time Totem is in game: {TimeLocked.IsTodaysTimeTotemInWorldAlready()}", LogLevel.Info);
         }
     }

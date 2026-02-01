@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Microsoft.VisualBasic.FileIO;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -12,6 +13,14 @@ using xTile.Tiles;
 
 namespace TimeLocked;
 
+internal class TimeTotemShopDailyConfig
+{
+    public int Day { get; set; }
+    public string Season { get; set; } = "spring";
+    public string RequestedItemId { get; set; } = "(O)771"; // fiber
+    public int RequestedItemQuantity { get; set; } = 12;
+}
+
 // https://stardewvalleywiki.com/Modding:Index
 public static class TimeLocked
 {
@@ -24,6 +33,7 @@ public static class TimeLocked
     private static IModHelper _helper;
     private static ModConfig _config;
 
+    // FIXME: remove this, use Host mail
     private static bool _shouldAdvanceToNextDay;
 
     public static void Initialize(ModEntry withMod, IModHelper withHelper)
@@ -125,94 +135,93 @@ public static class TimeLocked
         {
             var data = asset.AsDictionary<string, ShopData>().Data;
 
+            var dailyShopItems = GetGroundhogShopDailyItems();
+
+            var shopItemDatas = new List<ShopItemData>();
+
+            // Daily time shop items
+            foreach (var shopItem in dailyShopItems)
+                shopItemDatas.Add(new ShopItemData
+                {
+                    Id = $"{GroundhogShopId}_{shopItem.Season}_{shopItem.Day}_{shopItem.RequestedItemId}",
+                    ItemId = "(O)" + TimeTotemId,
+                    // RandomItemId = null,
+                    MaxItems = 1,
+                    // MinStack = 0,
+                    // MaxStack = 0,
+                    // Quality = 0,
+                    // ObjectInternalName = null,
+                    // ObjectDisplayName = null,
+                    // ObjectColor = null,
+                    // ToolUpgradeLevel = 0,
+                    // IsRecipe = false,
+                    // StackModifiers = null,
+                    // StackModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                    // QualityModifiers = null,
+                    // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                    // ModData = null,
+                    // PerItemCondition = null,
+                    Condition =
+                        $"DAY_OF_MONTH {shopItem.Day}, SEASON {shopItem.Season}, !{WorldHasTimeTotemStateQueryId}",
+                    // ActionsOnPurchase = null,
+                    // CustomFields = null,
+                    TradeItemId = shopItem.RequestedItemId,
+                    TradeItemAmount = shopItem.RequestedItemQuantity,
+                    // Price = 0,
+                    // ApplyProfitMargins = null,
+                    AvailableStock = 1,
+                    AvailableStockLimit = LimitedStockMode.Global
+                    // AvoidRepeat = false,
+                    // UseObjectDataPrice = false,
+                    // IgnoreShopPriceModifiers = false,
+                    // PriceModifiers = null,
+                    // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                    // AvailableStockModifiers = null,
+                    // AvailableStockModifierMode = QuantityModifier.QuantityModifierMode.Stack
+                });
+
+            // Extra, custom time shop items with special conditions
+            shopItemDatas.Add(new ShopItemData
+            {
+                Id = $"{GroundhogShopId}_GreenRain",
+                ItemId = "(O)" + TimeTotemId,
+                // RandomItemId = null,
+                MaxItems = 1,
+                // MinStack = 0,
+                // MaxStack = 0,
+                // Quality = 0,
+                // ObjectInternalName = null,
+                // ObjectDisplayName = null,
+                // ObjectColor = null,
+                // ToolUpgradeLevel = 0,
+                // IsRecipe = false,
+                // StackModifiers = null,
+                // StackModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                // QualityModifiers = null,
+                // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                // ModData = null,
+                // PerItemCondition = null,
+                Condition = $"WEATHER Here GreenRain, !{WorldHasTimeTotemStateQueryId}",
+                // ActionsOnPurchase = null,
+                // CustomFields = null,
+                TradeItemId = "(O)MossySeed",
+                TradeItemAmount = 12,
+                // Price = 0,
+                // ApplyProfitMargins = null,
+                AvailableStock = 1,
+                AvailableStockLimit = LimitedStockMode.Global
+                // AvoidRepeat = false,
+                // UseObjectDataPrice = false,
+                // IgnoreShopPriceModifiers = false,
+                // PriceModifiers = null,
+                // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
+                // AvailableStockModifiers = null,
+                // AvailableStockModifierMode = QuantityModifier.QuantityModifierMode.Stack
+            });
+
             var groundhogShop = new ShopData
             {
-                Items = new List<ShopItemData>
-                {
-                    new()
-                    {
-                        Id = TimeTotemId + "_ShopItem1",
-                        ItemId = "(O)" + TimeTotemId,
-                        // RandomItemId = null,
-                        MaxItems = 1,
-                        MinStack = 1,
-                        MaxStack = 1,
-                        Quality = 0,
-                        // ObjectInternalName = null,
-                        // ObjectDisplayName = null,
-                        // ObjectColor = null,
-                        // ToolUpgradeLevel = 0,
-                        // IsRecipe = false,
-                        // StackModifiers = null,
-                        // StackModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                        // QualityModifiers = null,
-                        // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                        // ModData = null,
-                        // PerItemCondition = null,
-
-                        // https://stardewvalleywiki.com/Modding:Game_state_queries#Meta
-                        Condition = "DAY_OF_MONTH 5,!PLAYER_HAS_MAIL Host 666999",
-                        // Condition = "ANY \"DAY_OF_MONTH 5\" \"DAY_OF_MONTH 6\"",
-
-                        // https://stardewvalleywiki.com/Modding:Trigger_actions
-                        ActionsOnPurchase = new List<string>
-                        {
-                            "AddMail Host 666999 received"
-                        },
-                        // CustomFields = null,
-                        TradeItemId = "(O)233",
-                        TradeItemAmount = 2,
-                        // Price = 0,
-                        // ApplyProfitMargins = null,
-                        AvailableStock = 1,
-                        AvailableStockLimit = LimitedStockMode.Global
-                        // AvoidRepeat = true,
-                        // UseObjectDataPrice = false,
-                        // IgnoreShopPriceModifiers = false,
-                        // PriceModifiers = null,
-                        // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                        // AvailableStockModifiers = null,
-                        // AvailableStockModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                    },
-
-                    new()
-                    {
-                        Id = TimeTotemId + "_ShopItem2",
-                        ItemId = "(O)" + TimeTotemId,
-                        // RandomItemId = null,
-                        MaxItems = 1,
-                        MinStack = 1,
-                        MaxStack = 1,
-                        Quality = 0,
-                        // ObjectInternalName = null,
-                        // ObjectDisplayName = null,
-                        // ObjectColor = null,
-                        // ToolUpgradeLevel = 0,
-                        // IsRecipe = false,
-                        // StackModifiers = null,
-                        // StackModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                        // QualityModifiers = null,
-                        // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                        // ModData = null,
-                        // PerItemCondition = null,
-                        Condition = $"DAY_OF_MONTH 6, !{WorldHasTimeTotemStateQueryId}",
-                        // ActionsOnPurchase = null,
-                        //CustomFields = null,
-                        TradeItemId = "(O)333",
-                        TradeItemAmount = 2,
-                        // Price = 0,
-                        // ApplyProfitMargins = null,
-                        AvailableStock = 1,
-                        AvailableStockLimit = LimitedStockMode.Global
-                        // AvoidRepeat = true,
-                        // UseObjectDataPrice = false,
-                        // IgnoreShopPriceModifiers = false,
-                        // PriceModifiers = null,
-                        // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                        // AvailableStockModifiers = null,
-                        // AvailableStockModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                    }
-                }
+                Items = shopItemDatas
                 // Currency = 0,
                 // StackSizeVisibility = null,
                 // OpenSound = null,
@@ -233,8 +242,8 @@ public static class TimeLocked
 
     public static void RegisterGroundhogShopTile(AssetRequestedEventArgs e)
     {
-        if (e.Name.StartsWith("Maps/"))
-            _mod.Monitor.Log($"Map asset requested: {e.Name}", LogLevel.Info);
+        // if (e.Name.StartsWith("Maps/"))
+        //     _mod.Monitor.Log($"Map asset requested: {e.Name}", LogLevel.Info);
 
         if (e.Name.IsEquivalentTo("Maps/Backwoods"))
             e.Edit(asset =>
@@ -303,6 +312,270 @@ public static class TimeLocked
             });
     }
 
+    private static List<TimeTotemShopDailyConfig> GetGroundhogShopDailyItems()
+    {
+        // FIXME: path join, what's the API again?
+        var path = _mod.Helper.DirectoryPath + "/" + "assets" + "/" + "groundhog_shop_items.csv";
+
+        var shopItems = new List<TimeTotemShopDailyConfig>();
+
+        using (var parser = new TextFieldParser(path))
+        {
+            parser.TextFieldType = FieldType.Delimited;
+            parser.SetDelimiters(",");
+            var rowIndex = -1;
+            while (!parser.EndOfData)
+            {
+                rowIndex++;
+
+                var fields = parser.ReadFields();
+
+                if (rowIndex == 0)
+                    continue;
+
+                var datum = new TimeTotemShopDailyConfig();
+                var fieldIndex = 0;
+                foreach (var field in fields)
+                {
+                    switch (fieldIndex)
+                    {
+                        case 0:
+                            datum.Season = field;
+                            break;
+                        case 1:
+                            var day = 0;
+                            var dayOk = int.TryParse(field, out day);
+                            datum.Day = day;
+                            break;
+                        case 2:
+                            var quantity = 13;
+                            var quantityOk = int.TryParse(field, out quantity);
+                            datum.RequestedItemQuantity = quantity;
+                            break;
+                        case 3:
+                            datum.RequestedItemId = field;
+                            break;
+                    }
+
+                    fieldIndex++;
+                }
+
+                //_mod.Monitor.Log($"CSV Row #{rowIndex}: {datum.Season} {datum.Day}  {datum.RequestedItemQuantity}  {datum.RequestedItemId}", LogLevel.Info);
+                shopItems.Add(datum);
+            }
+        }
+
+        return shopItems;
+
+        // > "The DLL cannot be loaded" if we use another lib ; am I building wrong?
+        // using (var reader = new StreamReader(path))
+        // using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
+        // {
+        //     var records = csv.GetRecords<TimeTotemShopDailyConfig>();
+        //     _mod.Monitor.Log($"HAS READ CSV ({records.Count()} records)", LogLevel.Alert);
+        // }
+
+        // return new List<TimeTotemShopDailyConfig>
+        // {
+        //     new()
+        //     {
+        //         Day = 1,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 2,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)399", // spring onion
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 3,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)131", // sardine
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 4,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)80", // quartz
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 5,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)495", // spring seeds
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 6,
+        //         Season = "summer", // FIXME
+        //         RequestedItemId = "(O)80", // FIXME
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 7,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 8,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 9,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 10,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 11,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 12,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 13,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 14,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 15,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 16,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 17,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 18,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 19,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 20,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 21,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 22,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 23,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 24,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 25,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 26,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 27,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     },
+        //     new()
+        //     {
+        //         Day = 28,
+        //         Season = "spring",
+        //         RequestedItemId = "(O)24", // parsnip
+        //         RequestedItemQuantity = 12
+        //     }
+        // };
+    }
+
     /// <summary>Get a tile from the map.</summary>
     /// <param name="map">The map instance.</param>
     /// <param name="layerName">The name of the layer from which to get a tile.</param>
@@ -346,36 +619,35 @@ public static class TimeLocked
     }
 
 
-    public static bool CanInteractWithGroundhogRightNow()
-    {
-        var clickedTile = _helper.Input.GetCursorPosition().GrabTile;
+    // public static bool CanInteractWithGroundhogRightNow()
+    // {
+    //     var clickedTile = _helper.Input.GetCursorPosition().GrabTile;
+    //
+    //     _mod.Monitor.Log($"Clicked on {clickedTile}", LogLevel.Info);
+    //
+    //     //check if there is a tile property on Buildings layer
+    //     //IPropertyCollection tileProperty = TileUtility.GetTileProperty(Game1.currentLocation, "Buildings", clickedTile);
+    //
+    //     return true;
+    // }
 
-        _mod.Monitor.Log($"Clicked on {clickedTile}", LogLevel.Info);
+    // public static bool CanOpenGroundhogShopRightNow()
+    // {
+    //     return !IsAlreadyAdvancingToNextDay()
+    //            && CanInteractWithGroundhogRightNow()
+    //            && Context.IsPlayerFree
+    //            && Context.CanPlayerMove
+    //            && Game1.player.CurrentItem == null;
+    // }
 
-        //check if there is a tile property on Buildings layer
-        //IPropertyCollection tileProperty = TileUtility.GetTileProperty(Game1.currentLocation, "Buildings", clickedTile);
-
-        return true;
-    }
-
-    public static bool CanOpenGroundhogShopRightNow()
-    {
-        return !IsAlreadyAdvancingToNextDay()
-               && CanInteractWithGroundhogRightNow()
-               && Context.IsPlayerFree
-               && Context.CanPlayerMove
-               && Game1.player.CurrentItem == null;
-    }
-
-    public static void DoOpenGroundhogShopRightNow()
-    {
-        // if (ShopManager.ItemShops.ContainsKey(shopName))
-        // {
-        //     //stop the click action from going through after the menu has been opened
-        //     this.Helper.Input.Suppress(e.Button);
-        //     ShopManager.ItemShops[shopName].DisplayShop();
-        // }
-    }
+    // public static void DoOpenGroundhogShopRightNow()
+    // {
+    //     // if (ShopManager.ItemShops.ContainsKey(shopName))
+    //     // {
+    //     //     this.Helper.Input.Suppress(e.Button);
+    //     //     ShopManager.ItemShops[shopName].DisplayShop();
+    //     // }
+    // }
 
     public static bool IsTodaysTimeTotemInWorldAlready()
     {
