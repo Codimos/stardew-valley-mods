@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Microsoft.VisualBasic.FileIO;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -15,10 +16,10 @@ namespace TimeLocked;
 
 internal class TimeTotemShopDailyConfig
 {
-    public int Day { get; set; }
+    public int Day { get; set; } = 1;
     public string Season { get; set; } = "spring";
     public string RequestedItemId { get; set; } = "(O)771"; // fiber
-    public int RequestedItemQuantity { get; set; } = 12;
+    public int RequestedItemQuantity { get; set; } = 11;
 }
 
 // https://stardewvalleywiki.com/Modding:Index
@@ -27,13 +28,14 @@ public static class TimeLocked
     // ReSharper disable twice MemberCanBePrivate.Global
     public const string TimeTotemId = "Bioth.TimeLocked_TimeTotem";
     public const string GroundhogShopId = "Bioth.TimeLocked_GroundhogShop";
-    public const string WorldHasTimeTotemStateQueryId = "Bioth.TimeLocked_WorldHasTimeTotem";
+    public const string WorldHasTimeTotemStateQueryId = "TimeLocked.WORLD_HAS_TIME_TOTEM";
+    // public const string WorldHasTimeTotemStateQueryId = "Bioth.TimeLocked_WorldHasTimeTotem";
 
     private static Mod _mod;
     private static IModHelper _helper;
     private static ModConfig _config;
 
-    // FIXME: remove this, use Host mail
+    // FIXME: remove this, use Host mail 
     private static bool _shouldAdvanceToNextDay;
 
     public static void Initialize(ModEntry withMod, IModHelper withHelper)
@@ -84,16 +86,9 @@ public static class TimeLocked
                 Description = _helper.Translation.Get("time-totem-description"),
                 Type = "Basic",
                 // Category = 0,
-                // Price = 0,
-                Texture = "Mods/" + "Bioth.TimeLocked" + "/" + "Objects",
+                Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects",
                 SpriteIndex = 0,
                 // ColorOverlayFromNextIndex = false,
-                // Edibility = -300,
-                // IsDrink = false,
-                // Buffs = null,
-                // GeodeDropsDefaultItems = false,
-                // GeodeDrops = null,
-                // ArtifactSpotChances = null,
                 CanBeGivenAsGift = false,
                 CanBeTrashed = true,
                 ExcludeFromFishingCollection = true,
@@ -146,7 +141,7 @@ public static class TimeLocked
                     Id = $"{GroundhogShopId}_{shopItem.Season}_{shopItem.Day}_{shopItem.RequestedItemId}",
                     ItemId = "(O)" + TimeTotemId,
                     // RandomItemId = null,
-                    MaxItems = 1,
+                    // MaxItems = 1,
                     // MinStack = 0,
                     // MaxStack = 0,
                     // Quality = 0,
@@ -219,15 +214,13 @@ public static class TimeLocked
                 // AvailableStockModifierMode = QuantityModifier.QuantityModifierMode.Stack
             });
 
-            var groundhogShop = new ShopData
+            data[GroundhogShopId] = new ShopData
             {
                 Items = shopItemDatas
-                // Currency = 0,
                 // StackSizeVisibility = null,
                 // OpenSound = null,
                 // PurchaseSound = null,
                 // PurchaseRepeatSound = null,
-                // ApplyProfitMargins = null,
                 // PriceModifiers = null,
                 // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
                 // Owners = null,
@@ -235,8 +228,6 @@ public static class TimeLocked
                 // SalableItemTags = null,
                 // CustomFields = null,
             };
-
-            data[GroundhogShopId] = groundhogShop;
         });
     }
 
@@ -374,206 +365,6 @@ public static class TimeLocked
         //     var records = csv.GetRecords<TimeTotemShopDailyConfig>();
         //     _mod.Monitor.Log($"HAS READ CSV ({records.Count()} records)", LogLevel.Alert);
         // }
-
-        // return new List<TimeTotemShopDailyConfig>
-        // {
-        //     new()
-        //     {
-        //         Day = 1,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 2,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)399", // spring onion
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 3,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)131", // sardine
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 4,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)80", // quartz
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 5,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)495", // spring seeds
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 6,
-        //         Season = "summer", // FIXME
-        //         RequestedItemId = "(O)80", // FIXME
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 7,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 8,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 9,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 10,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 11,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 12,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 13,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 14,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 15,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 16,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 17,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 18,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 19,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 20,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 21,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 22,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 23,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 24,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 25,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 26,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 27,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     },
-        //     new()
-        //     {
-        //         Day = 28,
-        //         Season = "spring",
-        //         RequestedItemId = "(O)24", // parsnip
-        //         RequestedItemQuantity = 12
-        //     }
-        // };
     }
 
     /// <summary>Get a tile from the map.</summary>
@@ -607,15 +398,38 @@ public static class TimeLocked
 
     public static void DoUseTimeTotemRightNow()
     {
+        var actor = Game1.player;
+        
         AuthorizeAdvancingToNextDay();
 
-        Game1.player.reduceActiveItemByOne(); // or
-        //Game1.player.removeFirstOfThisItemFromInventory(Game1.player.CurrentItem.ItemId);
-
+        Game1.player.reduceActiveItemByOne();
+        
+        // Animate the totem use
+        Game1.screenGlow = false;
+        actor.currentLocation.playSound("thunder");
+        actor.canMove = false;
+        Game1.screenGlowOnce(Color.Chartreuse, hold: false);
+        actor.faceDirection(2);
+        actor.FarmerSprite.animateOnce(new FarmerSprite.AnimationFrame[1]
+        {
+            new FarmerSprite.AnimationFrame(
+                57,
+                2000,
+                secondaryArm: false,
+                flip: false,
+                Farmer.canMoveNow,
+                behaviorAtEndOfFrame: true
+            )
+        });
+        DelayedAction.playSoundAfterDelay("rainsound", 2000);
+        //actor.canMove = true;
+        
+        
         Game1.addHUDMessage(new HUDMessage(
             _helper.Translation.Get("feedback-time-totem-usage"),
             HUDMessage.achievement_type
         ));
+        //Game1.pauseThenMessage(2000, message);
     }
 
 
@@ -668,13 +482,15 @@ public static class TimeLocked
     {
         if (!_config.EnableMod) return;
 
-        // TBD: do we even need to check the year and the season here ?
         _mod.Monitor.Log($"Day was {Game1.dayOfMonth}th of {Game1.currentSeason}, year {Game1.year}", LogLevel.Info);
-        if (Game1.dayOfMonth == 0 && Game1.year == 1 && Game1.currentSeason == "spring") return;
+        
+        // TBD: do we even need to check the year and the season here ?
+        //if (Game1.dayOfMonth == 0 && Game1.year == 1 && Game1.currentSeason == "spring") return;
+        if (Game1.dayOfMonth == 0) return;
 
         if (_shouldAdvanceToNextDay)
         {
-            _mod.Monitor.Log($"Advancing after {Utility.getDateString()}", LogLevel.Debug);
+            _mod.Monitor.Log($"Advancing to day after {Utility.getDateString()}", LogLevel.Debug);
             _shouldAdvanceToNextDay = false;
             return;
         }
