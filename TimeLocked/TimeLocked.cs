@@ -15,32 +15,40 @@ using xTile.Tiles;
 
 namespace TimeLocked;
 
-internal class TimeTotemShopDailyConfig
+internal class TimeTotemShopItemsConfig
 {
     // public int Day { get; set; } = 1;
     // public string Season { get; set; } = "spring";
     public string RequestedItemId { get; set; } = "(O)771"; // fiber
     public int RequestedItemQuantity { get; set; } = 11;
+    
+    /// <summary>
+    /// Described in the SMAPI DSL of Conditions.
+    /// </summary>
+    /// <remarks>
+    /// We DO NOT check this for correct syntax.
+    /// You can probably break this mod with an improper condition.
+    /// </remarks>
+    /// <example>DAY_OF_MONTH 5, SEASON spring</example>
     public string Condition { get; set; } = "";
 }
 
 // https://stardewvalleywiki.com/Modding:Index
 public static class TimeLocked
 {
-    // ReSharper disable twice MemberCanBePrivate.Global
+    // ReSharper disable thrice MemberCanBePrivate.Global
     public const string TimeTotemId = "Bioth.TimeLocked_TimeTotem";
     public const string GroundhogShopId = "Bioth.TimeLocked_GroundhogShop";
     public const string WorldHasTimeTotemStateQueryId = "TimeLocked.WORLD_HAS_TIME_TOTEM";
-    // public const string WorldHasTimeTotemStateQueryId = "Bioth.TimeLocked_WorldHasTimeTotem";
 
-    private static Mod _mod;
+    private static IMod _mod;
     private static IModHelper _helper;
     private static ModConfig _config;
 
-    // FIXME: remove this, use Host mail 
+    // FIXME: remove this, use Host mail ? (for multiplayer)
     private static bool _shouldAdvanceToNextDay;
 
-    public static void Initialize(ModEntry withMod, IModHelper withHelper)
+    public static void Initialize(IMod withMod, IModHelper withHelper)
     {
         _helper = withHelper;
         _mod = withMod;
@@ -306,12 +314,12 @@ public static class TimeLocked
             });
     }
 
-    private static List<TimeTotemShopDailyConfig> GetGroundhogShopDailyItems()
+    private static List<TimeTotemShopItemsConfig> GetGroundhogShopDailyItems()
     {
-        // FIXME: path join, what's the API again?
+        // TODO: path join, what's the API again?  (apparently this works anyway)
         var path = _mod.Helper.DirectoryPath + "/" + "assets" + "/" + "groundhog_shop_items.csv";
 
-        var shopItems = new List<TimeTotemShopDailyConfig>();
+        var shopItems = new List<TimeTotemShopItemsConfig>();
 
         using (var parser = new TextFieldParser(path))
         {
@@ -325,9 +333,9 @@ public static class TimeLocked
                 var fields = parser.ReadFields();
 
                 if (rowIndex == 0)
-                    continue;
+                    continue; // skip the first row, it's headers
 
-                var datum = new TimeTotemShopDailyConfig();
+                var datum = new TimeTotemShopItemsConfig();
                 var fieldIndex = 0;
                 foreach (var field in fields)
                 {
@@ -406,8 +414,7 @@ public static class TimeLocked
         
         AuthorizeAdvancingToNextDay();
 
-        Game1.player.reduceActiveItemByOne();
-        
+        actor.reduceActiveItemByOne();
         
         // Animate the totem use
         Game1.screenGlow = false;
@@ -426,7 +433,6 @@ public static class TimeLocked
                 behaviorAtEndOfFrame: true
             )
         });
-        DelayedAction.playSoundAfterDelay("rainsound", 2000);
 
         var initialSeasonIndex = Game1.seasonIndex;
         for (var seasonIncr = 1; seasonIncr <= 4; seasonIncr++)
@@ -437,11 +443,14 @@ public static class TimeLocked
             {
                 Game1.season = (Season) ((initialSeasonIndex + scopedSeasonIncr) % 4);
                 Game1.setGraphicsForSeason();
+                Game1.screenGlowOnce(glowColor: Color.Chartreuse, hold: false, maxAlpha: 0.1f);
                 _mod.Monitor.Log($"Season changed: {Game1.season}", LogLevel.Info);
             });
             // delayedAction.location = location;
             Game1.delayedActions.Add(delayedAction);
         }
+        
+        DelayedAction.playSoundAfterDelay("rainsound", 2000);
         
         // Nope: this uses translation keys from Stardew's Translation Domain ?
         // Game1.Multiplayer.broadcastGlobalMessage(
@@ -456,8 +465,7 @@ public static class TimeLocked
         ));
         //Game1.pauseThenMessage(2000, message);
     }
-
-
+    
     // public static bool CanInteractWithGroundhogRightNow()
     // {
     //     var clickedTile = _helper.Input.GetCursorPosition().GrabTile;

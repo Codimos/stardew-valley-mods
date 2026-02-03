@@ -1,4 +1,11 @@
 ﻿{
+  "config-mod-enabled": "Mod Enabled?",
+  "config-mod-enabled-tooltip": "Enable to get a chill Stardew Valley experience.",
+  "config-show-on-off-message": "Show On/Off Message?",
+  "config-show-on-off-message-tooltip-on": "The (de)activation message of the plugin will be shown.",
+  "config-show-on-off-message-tooltip-off": "The (de)activation message of the plugin will not be shown.",
+  "config-toggle-mod-key": "Toggle Mod Key",
+  "config-toggle-mod-key-tooltip": "The key/button used to toggle this mod on and off.",
   "feedback-mod-enabled": "Time is now Locked.",
   "feedback-mod-disabled": "The Time Lock was released.",
   "feedback-time-totem-usage": "Tomorrow will be another day.",

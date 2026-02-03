@@ -44,18 +44,15 @@ public class ModEntry : Mod
         )
             TimeLocked.DoUseTimeTotemRightNow();
 
+        // Just a debug tool to help me figure out things ; this is my first mod. 
         if (e.Button.IsActionButton())
-        {
             _mod?.Monitor.Log(
                 $"Grabbed Tile {_mod.Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}",
                 LogLevel.Info);
-
-            // Lists all available object ids (not the ones in the current game)
-            //_mod?.Monitor.Log($"Object keys: {Game1.objectData.Keys.Join()}", LogLevel.Info);
-            
-            // Checks whether a time totem is in the world somewhere already
-            //_mod?.Monitor.Log($"Today's Time Totem is in game: {TimeLocked.IsTodaysTimeTotemInWorldAlready()}", LogLevel.Info);
-        }
+        // Lists all available object ids (not the ones in the current game)
+        //_mod?.Monitor.Log($"Object keys: {Game1.objectData.Keys.Join()}", LogLevel.Info);
+        // Checks whether a time totem is in the world somewhere already
+        //_mod?.Monitor.Log($"Today's Time Totem is in game: {TimeLocked.IsTodaysTimeTotemInWorldAlready()}", LogLevel.Info);
     }
 
     private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
@@ -63,7 +60,7 @@ public class ModEntry : Mod
         RegisterWithGenericModConfigMenu();
         TimeLocked.RegisterWorldHasTimeTotemStateQuery();
     }
-    
+
     private static void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
     {
         TimeLocked.RegisterObjectSprites(e);
@@ -72,12 +69,11 @@ public class ModEntry : Mod
         TimeLocked.RegisterGroundhogShopTile(e);
     }
 
-    // TODO: move this to a static method of ModConfig ?
     private void RegisterWithGenericModConfigMenu()
     {
         // Get the Generic Mod Config Menu's API (if available)
         var configMenu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
-        
+
         // If it's not available, we have nothing more to do here
         if (configMenu is null) return;
 
@@ -91,30 +87,27 @@ public class ModEntry : Mod
         // Register our options
         configMenu.AddBoolOption(
             ModManifest,
-            name: () => "Mod Enabled?",
+            name: () => Helper.Translation.Get("config-mod-enabled"),
+            tooltip: () => Helper.Translation.Get("config-mod-enabled-tooltip"),
             getValue: () => _config.EnableMod,
             setValue: value => _config.EnableMod = value
         );
         configMenu.AddBoolOption(
             ModManifest,
-            name: () => "Show Message?",
+            name: () => Helper.Translation.Get("config-show-on-off-message"),
             tooltip: () =>
             {
                 if (_config.ShowMessage)
-                {
-                    return "The (de)activation message of the plugin will be shown.";
-                }
-                else
-                {
-                    return "The (de)activation message of the plugin will not be shown.";
-                }
+                    return Helper.Translation.Get("config-show-on-off-message-tooltip-on");
+                return Helper.Translation.Get("config-show-on-off-message-tooltip-off");
             },
             getValue: () => _config.ShowMessage,
             setValue: value => _config.ShowMessage = value
         );
         configMenu.AddKeybind(
             ModManifest,
-            name: () => "Toggle Mod Key",
+            name: () => Helper.Translation.Get("config-toggle-mod-key"),
+            tooltip: () => Helper.Translation.Get("config-toggle-mod-key-tooltip"),
             getValue: () => _config.ToggleModKey,
             setValue: value => _config.ToggleModKey = value
         );
