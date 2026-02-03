@@ -62,7 +62,7 @@ public static class TimeLocked
 
         _mod.Monitor.Log($"Mod Enabled: {_config.EnableMod}", LogLevel.Debug);
 
-        if (_config.ShowMessage)
+        if (_config.ShowOnOffMessage)
             Game1.addHUDMessage(new HUDMessage(
                 _helper.Translation.Get("feedback-mod-" + (_config.EnableMod ? "en" : "dis") + "abled"),
                 HUDMessage.achievement_type
@@ -98,7 +98,6 @@ public static class TimeLocked
                 // Category = 0,
                 Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects",
                 SpriteIndex = 0,
-                // ColorOverlayFromNextIndex = false,
                 CanBeGivenAsGift = false,
                 CanBeTrashed = true,
                 ExcludeFromFishingCollection = true,
@@ -122,7 +121,7 @@ public static class TimeLocked
     {
         GameStateQuery.Register(
             WorldHasTimeTotemStateQueryId,
-            (query, context) => IsTodaysTimeTotemInWorldAlready()
+            (_, _) => IsThereTimeTotemInWorldAlready()
         );
     }
 
@@ -142,16 +141,15 @@ public static class TimeLocked
 
             var packOfShopItems = GetGroundhogShopDailyItems();
 
-            var shopItemDatas = new List<ShopItemData>();
+            var groundhogShopItems = new List<ShopItemData>();
 
             // Daily time shop items
             var shopItemIndex = 1;
             foreach (var shopItem in packOfShopItems)
-                shopItemDatas.Add(new ShopItemData
+                groundhogShopItems.Add(new ShopItemData
                 {
                     Id = $"{GroundhogShopId}_{shopItemIndex++}_{shopItem.RequestedItemId}",
                     ItemId = "(O)" + TimeTotemId,
-                    // RandomItemId = null,
                     // MaxItems = 1,
                     // MinStack = 0,
                     // MaxStack = 0,
@@ -173,21 +171,16 @@ public static class TimeLocked
                     // CustomFields = null,
                     TradeItemId = shopItem.RequestedItemId,
                     TradeItemAmount = shopItem.RequestedItemQuantity,
-                    // Price = 0,
-                    // ApplyProfitMargins = null,
                     AvailableStock = 1,
                     AvailableStockLimit = LimitedStockMode.Global
                     // AvoidRepeat = false,
-                    // UseObjectDataPrice = false,
                     // IgnoreShopPriceModifiers = false,
                     // PriceModifiers = null,
                     // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                    // AvailableStockModifiers = null,
-                    // AvailableStockModifierMode = QuantityModifier.QuantityModifierMode.Stack
                 });
 
             // Extra, custom time shop items with special conditions
-            shopItemDatas.Add(new ShopItemData
+            groundhogShopItems.Add(new ShopItemData
             {
                 Id = $"{GroundhogShopId}_GreenRain",
                 ItemId = "(O)" + TimeTotemId,
@@ -227,7 +220,7 @@ public static class TimeLocked
 
             data[GroundhogShopId] = new ShopData
             {
-                Items = shopItemDatas
+                Items = groundhogShopItems
                 // StackSizeVisibility = null,
                 // OpenSound = null,
                 // PurchaseSound = null,
@@ -244,9 +237,12 @@ public static class TimeLocked
 
     public static void RegisterGroundhogShopTile(AssetRequestedEventArgs e)
     {
-        // if (e.Name.StartsWith("Maps/"))
-        //     _mod.Monitor.Log($"Map asset requested: {e.Name}", LogLevel.Info);
+        // Handy dev dump of all maps
+        //if (e.Name.StartsWith("Maps/"))
+        //    _mod.Monitor.Log($"Map asset requested: {e.Name}", LogLevel.Info);
 
+        // This does nothing, because:
+        // The OpenShop action MUST be on a Building layer, apparently.
         if (e.Name.IsEquivalentTo("Maps/Backwoods"))
             e.Edit(asset =>
             {
@@ -254,8 +250,7 @@ public static class TimeLocked
                 var map = editor.Data;
 
                 _mod.Monitor.Log($"Layers available in Backwoods: {map.Layers}", LogLevel.Info);
-
-
+                
                 // var tile = GetTile(map, "Buildings", 25, 8);
                 var tile = GetTile(map, "Back", 25, 8);
                 if (tile == null)
@@ -264,36 +259,30 @@ public static class TimeLocked
                     return;
                 }
 
-                // // get a property value
-                // string diggable = tile.TileIndexProperties.TryGetValue("Diggable", out PropertyValue rawDiggable) || tile.Properties.TryGetValue("Diggable", out rawDiggable)
-                //     ? rawDiggable?.ToString()
-                //     : null;
-
-                var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
-                // tile.Properties["Action"] = $"OpenShop {TimeLocked.GroundhogShopId}";
-                tile.Properties["Action"] = prop;
-                _mod.Monitor.Log($"Added property: {prop}", LogLevel.Info);
-            });
-
-        if (e.Name.IsEquivalentTo("Maps/ScienceHouse"))
-            e.Edit(asset =>
-            {
-                var editor = asset.AsMap();
-                var map = editor.Data;
-
-                var tile = GetTile(map, "Buildings", 1, 18);
-                if (tile == null)
-                {
-                    _mod.Monitor.Log("Cannot find shop's building tile!", LogLevel.Warn);
-                    return;
-                }
-
                 var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
                 tile.Properties["Action"] = prop;
-                _mod.Monitor.Log($"Added property: {prop}", LogLevel.Info);
             });
 
+        // Experiment with a tile at Robin's (the little wood stack inside)
+        // if (e.Name.IsEquivalentTo("Maps/ScienceHouse"))
+        //     e.Edit(asset =>
+        //     {
+        //         var editor = asset.AsMap();
+        //         var map = editor.Data;
+        //
+        //         var tile = GetTile(map, "Buildings", 1, 18);
+        //         if (tile == null)
+        //         {
+        //             _mod.Monitor.Log("Cannot find shop's building tile!", LogLevel.Warn);
+        //             return;
+        //         }
+        //
+        //         var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
+        //         tile.Properties["Action"] = prop;
+        //     });
 
+        // Wall on the right of the entrance.
+        // TODO: this is not very roleplay, but it works for testing
         if (e.Name.IsEquivalentTo("Maps/FarmHouse"))
             e.Edit(asset =>
             {
@@ -310,7 +299,7 @@ public static class TimeLocked
                 var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
                 tile.Properties["Action"] = prop;
 
-                _mod.Monitor.Log($"Added property: {prop}", LogLevel.Debug);
+                _mod.Monitor.Log($"Added farmhouse shop tile: {prop}", LogLevel.Debug);
             });
     }
 
@@ -339,6 +328,7 @@ public static class TimeLocked
                 var fieldIndex = 0;
                 foreach (var field in fields)
                 {
+                    // OH MY GOD WHY
                     switch (fieldIndex)
                     {
                         case 0:
@@ -370,6 +360,7 @@ public static class TimeLocked
 
         return shopItems;
 
+        // I want proper CSV loading.
         // > "The DLL cannot be loaded" if we use another lib ; am I building wrong?
         // using (var reader = new StreamReader(path))
         // using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
@@ -458,6 +449,10 @@ public static class TimeLocked
         //     onlyShowIfEmpty: false,
         //     location: null
         // );
+        // LocalizedContentManager
+        // Game1.Multiplayer.globalChatInfoMessage();
+        // _mod.Helper.Multiplayer.SendMessage();
+        Game1.chatBox.addInfoMessage("Used Game1.chatBox.addInfoMessage");
         
         Game1.addHUDMessage(new HUDMessage(
             _helper.Translation.Get("feedback-time-totem-usage"),
@@ -496,7 +491,7 @@ public static class TimeLocked
     //     // }
     // }
 
-    public static bool IsTodaysTimeTotemInWorldAlready()
+    public static bool IsThereTimeTotemInWorldAlready()
     {
         return !Utility.ForEachItem(item => item.ItemId != TimeTotemId);
     }
@@ -510,25 +505,35 @@ public static class TimeLocked
     {
         _shouldAdvanceToNextDay = true;
     }
+    
+    public static void DenyAdvancingToNextDay()
+    {
+        _shouldAdvanceToNextDay = false;
+    }
+    
+    public static bool ShouldAdvanceToNextDay()
+    {
+        return _shouldAdvanceToNextDay;
+    }
 
     public static void LoopDayPerhaps()
     {
         if (!_config.EnableMod) return;
 
-        _mod.Monitor.Log($"Day was {Game1.dayOfMonth}th of {Game1.currentSeason}, year {Game1.year}", LogLevel.Info);
+        _mod.Monitor.Log($"Day was {Utility.getDateString()}.", LogLevel.Debug);
         
-        // TBD: do we even need to check the year and the season here ?
-        //if (Game1.dayOfMonth == 0 && Game1.year == 1 && Game1.currentSeason == "spring") return;
+        // Skip the very first night, when a brand new game launches, before the first day.
         if (Game1.dayOfMonth == 0) return;
 
-        if (_shouldAdvanceToNextDay)
+        if (ShouldAdvanceToNextDay())
         {
-            _mod.Monitor.Log($"Advancing to day after {Utility.getDateString()}", LogLevel.Debug);
-            _shouldAdvanceToNextDay = false;
+            _mod.Monitor.Log($"Advancing to day after {Utility.getDateString()}.", LogLevel.Debug);
+            DenyAdvancingToNextDay();
             return;
         }
 
-        _mod.Monitor.Log($"Repeating {Utility.getDateString()}", LogLevel.Debug);
+        // Well, then, let's loop this day like it's Groundhog day (almost).
+        _mod.Monitor.Log($"Repeating {Utility.getDateString()}.", LogLevel.Debug);
         Game1.dayOfMonth--;
     }
 }

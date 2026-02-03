@@ -18,3 +18,14 @@ Find the groundhog in the backwoods, it will help you.
 ### Translations
 
 Edit the JSON files in the `i18n/` directory.
+
+## Roadmap
+
+- [x] Get the Time Loop to work
+- [x] Create a Time Totem
+- [x] Create a Time Totem shop
+- [ ] Integrate the Time Totem shop
+- [ ] Animate the Time Totem use
+- [ ] Wizard sends a mail after the first day loop
+- [ ] Allow Farm Hands to use the Time Totem
+- [ ] Chaos mode

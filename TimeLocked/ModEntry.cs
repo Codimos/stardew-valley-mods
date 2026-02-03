@@ -7,9 +7,11 @@ namespace TimeLocked;
 
 // ReSharper disable once ClassNeverInstantiated.Global
 /// <summary>The mod entry point.</summary>
+// ReSharper disable once UnusedType.Global
 public class ModEntry : Mod
 {
-    private static Mod _mod;
+    // ReSharper disable twice NotAccessedField.Local
+    private static IMod _mod;
     private static ModConfig _config;
 
     /// <summary>The mod entry point, called after the mod is first loaded.</summary>
@@ -44,15 +46,19 @@ public class ModEntry : Mod
         )
             TimeLocked.DoUseTimeTotemRightNow();
 
-        // Just a debug tool to help me figure out things ; this is my first mod. 
+        // Just a debug tool to help us figure out things ; this is our first mod. 
         if (e.Button.IsActionButton())
-            _mod?.Monitor.Log(
-                $"Grabbed Tile {_mod.Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}",
-                LogLevel.Info);
-        // Lists all available object ids (not the ones in the current game)
-        //_mod?.Monitor.Log($"Object keys: {Game1.objectData.Keys.Join()}", LogLevel.Info);
-        // Checks whether a time totem is in the world somewhere already
-        //_mod?.Monitor.Log($"Today's Time Totem is in game: {TimeLocked.IsTodaysTimeTotemInWorldAlready()}", LogLevel.Info);
+        {
+            // _mod?.Monitor.Log(
+            //     $"Grabbed Tile {_mod.Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}",
+            //     LogLevel.Info);
+
+            // Lists all available object ids (not the ones in the current game)
+            //_mod?.Monitor.Log($"Object keys: {Game1.objectData.Keys.Join()}", LogLevel.Info);
+
+            // Checks whether a time totem is in the world somewhere already
+            //_mod?.Monitor.Log($"Today's Time Totem is in game: {TimeLocked.IsTodaysTimeTotemInWorldAlready()}", LogLevel.Info);
+        }
     }
 
     private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
@@ -72,6 +78,7 @@ public class ModEntry : Mod
     private void RegisterWithGenericModConfigMenu()
     {
         // Get the Generic Mod Config Menu's API (if available)
+        // ReSharper disable once StringLiteralTypo
         var configMenu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
 
         // If it's not available, we have nothing more to do here
@@ -97,12 +104,14 @@ public class ModEntry : Mod
             name: () => Helper.Translation.Get("config-show-on-off-message"),
             tooltip: () =>
             {
-                if (_config.ShowMessage)
+                // ReSharper disable once ConvertIfStatementToReturnStatement
+                if (_config.ShowOnOffMessage)
                     return Helper.Translation.Get("config-show-on-off-message-tooltip-on");
-                return Helper.Translation.Get("config-show-on-off-message-tooltip-off");
+                else
+                    return Helper.Translation.Get("config-show-on-off-message-tooltip-off");
             },
-            getValue: () => _config.ShowMessage,
-            setValue: value => _config.ShowMessage = value
+            getValue: () => _config.ShowOnOffMessage,
+            setValue: value => _config.ShowOnOffMessage = value
         );
         configMenu.AddKeybind(
             ModManifest,
