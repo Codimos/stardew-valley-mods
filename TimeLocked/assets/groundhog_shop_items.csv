@@ -1,57 +1,57 @@
-"Season","Day","Quantity","RequiredItemId","Item Name","Notes"
-"spring",1,12,"(O)24","parsnip","debris respawn"
-"spring",2,12,"(O)399","spring onion",
-"spring",3,12,"(O)24","sardine","todo"
-"spring",4,12,"(O)24","quartz",
-"spring",5,12,"(O)24","spring seeds",
-"spring",6,12,"(O)24","forest snack",
-"spring",7,12,"(O)24","cauliflower",
-"spring",8,12,"(O)24","tulip honey",
-"spring",9,12,"(O)24","geode",
-"spring",10,12,"(O)24","chub",
-"spring",11,12,"(O)24","sap",
-"spring",12,12,"(O)24","egg",
-"spring",13,12,"(O)24","strawberry","egg festival"
-"spring",14,12,"(O)24","wood","haley"
-"spring",15,12,"(O)24","calico egg","calico festival"
-"spring",16,12,"(O)24","calico egg","calico festival"
-"spring",17,12,"(O)24","omni-geode","calico festival"
-"spring",18,12,"(O)24","pickled parsnip","pam"
-"spring",19,12,"(O)24","hardwood",
-"spring",20,12,"(O)24","pizza","shane"
-"spring",21,12,"(O)24","bait",
-"spring",22,12,"(O)24","maple syrup",
-"spring",23,12,"(O)24","daffodil",
-"spring",24,12,"(O)24","scarecrows","flower dance"
-"spring",25,12,"(O)24","red mushroom",
-"spring",26,12,"(O)24","gold bar","pierre"
-"spring",27,12,"(O)24","amethyst (12 gems)","emily"
-"spring",28,12,"(O)24",,
-"summer",1,12,"(O)771",,
-"summer",2,12,"(O)771",,
-"summer",3,12,"(O)771",,
-"summer",4,12,"(O)771",,
-"summer",5,12,"(O)771",,
-"summer",6,12,"(O)771",,
-"summer",7,12,"(O)771",,
-"summer",8,12,"(O)771",,
-"summer",9,12,"(O)771",,
-"summer",10,12,"(O)771",,
-"summer",11,12,"(O)771",,
-"summer",12,12,"(O)771",,
-"summer",13,12,"(O)771",,
-"summer",14,12,"(O)771",,
-"summer",15,12,"(O)771",,
-"summer",16,12,"(O)771",,
-"summer",17,12,"(O)771",,
-"summer",18,12,"(O)771",,
-"summer",19,12,"(O)771",,
-"summer",20,12,"(O)771",,
-"summer",21,12,"(O)771",,
-"summer",22,12,"(O)771",,
-"summer",23,12,"(O)771",,
-"summer",24,12,"(O)771",,
-"summer",25,12,"(O)771",,
-"summer",26,12,"(O)771",,
-"summer",27,12,"(O)771",,
-"summer",28,12,"(O)771",,
+"RequiredItemQuantity","RequiredItemId","Condition","Item Name","Season","Day","Notes"
+12,"(O)24","DAY_OF_MONTH 1,SEASON spring,!Timelocked.WORLD_HAS_TIME_TOTEM","parsnip","spring",1,"debris respawn"
+12,"(O)399","DAY_OF_MONTH 2,SEASON spring,!Timelocked.WORLD_HAS_TIME_TOTEM","spring onion","spring",2,
+12,"(O)131","DAY_OF_MONTH 3,SEASON spring,!Timelocked.WORLD_HAS_TIME_TOTEM","sardine","spring",3,"todo"
+12,"(O)80","DAY_OF_MONTH 4,SEASON spring,!Timelocked.WORLD_HAS_TIME_TOTEM","quartz","spring",4,
+12,"(O)495","DAY_OF_MONTH 5,SEASON spring,!Timelocked.WORLD_HAS_TIME_TOTEM","spring seeds","spring",5,
+12,"(O)403","DAY_OF_MONTH 6,SEASON spring,!Timelocked.WORLD_HAS_TIME_TOTEM","forest snack","spring",6,
+12,"(O)734","DAY_OF_MONTH 7,SEASON spring,!Timelocked.WORLD_HAS_TIME_TOTEM","woodskip","spring",7,
+12,"(O)340","DAY_OF_MONTH 8,SEASON spring,!Timelocked.WORLD_HAS_TIME_TOTEM","tulip honey","spring",8,
+12,"(O)24",FALSE,"geode","spring",9,
+12,"(O)24",FALSE,"chub","spring",10,
+12,"(O)24",FALSE,"sap","spring",11,
+12,"(O)24",FALSE,"egg","spring",12,
+12,"(O)24",FALSE,"strawberry","spring",13,"egg festival"
+12,"(O)24",FALSE,"wood","spring",14,"haley"
+12,"(O)24",FALSE,"calico egg","spring",15,"calico festival"
+12,"(O)24",FALSE,"calico egg","spring",16,"calico festival"
+12,"(O)24",FALSE,"omni-geode","spring",17,"calico festival"
+12,"(O)24",FALSE,"pickled parsnip","spring",18,"pam"
+12,"(O)24",FALSE,"hardwood","spring",19,
+12,"(O)24",FALSE,"pizza","spring",20,"shane"
+12,"(O)24",FALSE,"bait","spring",21,
+12,"(O)24",FALSE,"maple syrup","spring",22,
+12,"(O)24",FALSE,"daffodil","spring",23,
+12,"(O)24",FALSE,"scarecrows","spring",24,"flower dance"
+12,"(O)24",FALSE,"red mushroom","spring",25,
+12,"(O)24",FALSE,"gold bar","spring",26,"pierre"
+12,"(O)24",FALSE,"amethyst (12 gems)","spring",27,"emily"
+12,"(O)24",FALSE,,"spring",28,
+12,"(O)771",FALSE,,"summer",1,
+12,"(O)771",FALSE,,"summer",2,
+12,"(O)771",FALSE,,"summer",3,
+12,"(O)771",FALSE,,"summer",4,
+12,"(O)771",FALSE,,"summer",5,
+12,"(O)771",FALSE,,"summer",6,
+12,"(O)771",FALSE,,"summer",7,
+12,"(O)771",FALSE,,"summer",8,
+12,"(O)771",FALSE,,"summer",9,
+12,"(O)771",FALSE,,"summer",10,
+12,"(O)771",FALSE,,"summer",11,
+12,"(O)771",FALSE,,"summer",12,
+12,"(O)771",FALSE,,"summer",13,
+12,"(O)771",FALSE,,"summer",14,
+12,"(O)771",FALSE,,"summer",15,
+12,"(O)771",FALSE,,"summer",16,
+12,"(O)771",FALSE,,"summer",17,
+12,"(O)771",FALSE,,"summer",18,
+12,"(O)771",FALSE,,"summer",19,
+12,"(O)771",FALSE,,"summer",20,
+12,"(O)771",FALSE,,"summer",21,
+12,"(O)771",FALSE,,"summer",22,
+12,"(O)771",FALSE,,"summer",23,
+12,"(O)771",FALSE,,"summer",24,
+12,"(O)771",FALSE,,"summer",25,
+12,"(O)771",FALSE,,"summer",26,
+12,"(O)771",FALSE,,"summer",27,
+12,"(O)771",FALSE,,"summer",28,

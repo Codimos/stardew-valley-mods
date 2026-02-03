@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.VisualBasic.FileIO;
 using Microsoft.Xna.Framework;
@@ -16,10 +17,11 @@ namespace TimeLocked;
 
 internal class TimeTotemShopDailyConfig
 {
-    public int Day { get; set; } = 1;
-    public string Season { get; set; } = "spring";
+    // public int Day { get; set; } = 1;
+    // public string Season { get; set; } = "spring";
     public string RequestedItemId { get; set; } = "(O)771"; // fiber
     public int RequestedItemQuantity { get; set; } = 11;
+    public string Condition { get; set; } = "";
 }
 
 // https://stardewvalleywiki.com/Modding:Index
@@ -130,15 +132,16 @@ public static class TimeLocked
         {
             var data = asset.AsDictionary<string, ShopData>().Data;
 
-            var dailyShopItems = GetGroundhogShopDailyItems();
+            var packOfShopItems = GetGroundhogShopDailyItems();
 
             var shopItemDatas = new List<ShopItemData>();
 
             // Daily time shop items
-            foreach (var shopItem in dailyShopItems)
+            var shopItemIndex = 1;
+            foreach (var shopItem in packOfShopItems)
                 shopItemDatas.Add(new ShopItemData
                 {
-                    Id = $"{GroundhogShopId}_{shopItem.Season}_{shopItem.Day}_{shopItem.RequestedItemId}",
+                    Id = $"{GroundhogShopId}_{shopItemIndex++}_{shopItem.RequestedItemId}",
                     ItemId = "(O)" + TimeTotemId,
                     // RandomItemId = null,
                     // MaxItems = 1,
@@ -156,8 +159,8 @@ public static class TimeLocked
                     // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
                     // ModData = null,
                     // PerItemCondition = null,
-                    Condition =
-                        $"DAY_OF_MONTH {shopItem.Day}, SEASON {shopItem.Season}, !{WorldHasTimeTotemStateQueryId}",
+                    Condition = shopItem.Condition,
+                        // $"DAY_OF_MONTH {shopItem.Day}, SEASON {shopItem.Season}, !{WorldHasTimeTotemStateQueryId}",
                     // ActionsOnPurchase = null,
                     // CustomFields = null,
                     TradeItemId = shopItem.RequestedItemId,
@@ -196,7 +199,7 @@ public static class TimeLocked
                 // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
                 // ModData = null,
                 // PerItemCondition = null,
-                Condition = $"WEATHER Here GreenRain, !{WorldHasTimeTotemStateQueryId}",
+                Condition = $"WEATHER Here GreenRain",
                 // ActionsOnPurchase = null,
                 // CustomFields = null,
                 TradeItemId = "(O)MossySeed",
@@ -331,20 +334,21 @@ public static class TimeLocked
                     switch (fieldIndex)
                     {
                         case 0:
-                            datum.Season = field;
-                            break;
-                        case 1:
-                            var day = 0;
-                            var dayOk = int.TryParse(field, out day);
-                            datum.Day = day;
-                            break;
-                        case 2:
                             var quantity = 13;
                             var quantityOk = int.TryParse(field, out quantity);
                             datum.RequestedItemQuantity = quantity;
+                            // datum.Season = field;
+                            break;
+                        case 1:
+                            datum.RequestedItemId = field;
+                            // var day = 0;
+                            // var dayOk = int.TryParse(field, out day);
+                            // datum.Day = day;
+                            break;
+                        case 2:
+                            datum.Condition = field;
                             break;
                         case 3:
-                            datum.RequestedItemId = field;
                             break;
                     }
 
@@ -404,6 +408,7 @@ public static class TimeLocked
 
         Game1.player.reduceActiveItemByOne();
         
+        
         // Animate the totem use
         Game1.screenGlow = false;
         actor.currentLocation.playSound("thunder");
@@ -422,8 +427,28 @@ public static class TimeLocked
             )
         });
         DelayedAction.playSoundAfterDelay("rainsound", 2000);
-        //actor.canMove = true;
+
+        var initialSeasonIndex = Game1.seasonIndex;
+        for (var seasonIncr = 1; seasonIncr <= 4; seasonIncr++)
+        {
+            var delayedAction = new DelayedAction(400 * seasonIncr);
+            var scopedSeasonIncr = seasonIncr;
+            delayedAction.behavior = new Action(() =>
+            {
+                Game1.season = (Season) ((initialSeasonIndex + scopedSeasonIncr) % 4);
+                Game1.setGraphicsForSeason();
+                _mod.Monitor.Log($"Season changed: {Game1.season}", LogLevel.Info);
+            });
+            // delayedAction.location = location;
+            Game1.delayedActions.Add(delayedAction);
+        }
         
+        // Nope: this uses translation keys from Stardew's Translation Domain ?
+        // Game1.Multiplayer.broadcastGlobalMessage(
+        //     translationKey: "feedback-time-totem-usage",
+        //     onlyShowIfEmpty: false,
+        //     location: null
+        // );
         
         Game1.addHUDMessage(new HUDMessage(
             _helper.Translation.Get("feedback-time-totem-usage"),

@@ -77,6 +77,8 @@ public class ModEntry : Mod
     {
         // Get the Generic Mod Config Menu's API (if available)
         var configMenu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
+        
+        // If it's not available, we have nothing more to do here
         if (configMenu is null) return;
 
         // Register our mod
@@ -96,6 +98,17 @@ public class ModEntry : Mod
         configMenu.AddBoolOption(
             ModManifest,
             name: () => "Show Message?",
+            tooltip: () =>
+            {
+                if (_config.ShowMessage)
+                {
+                    return "The (de)activation message of the plugin will be shown.";
+                }
+                else
+                {
+                    return "The (de)activation message of the plugin will not be shown.";
+                }
+            },
             getValue: () => _config.ShowMessage,
             setValue: value => _config.ShowMessage = value
         );
