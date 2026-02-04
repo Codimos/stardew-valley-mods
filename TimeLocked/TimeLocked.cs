@@ -21,13 +21,13 @@ internal class TimeTotemShopItemsConfig
     // public string Season { get; set; } = "spring";
     public string RequestedItemId { get; set; } = "(O)771"; // fiber
     public int RequestedItemQuantity { get; set; } = 11;
-    
+
     /// <summary>
-    /// Described in the SMAPI DSL of Conditions.
+    ///     Described in the SMAPI DSL of Conditions.
     /// </summary>
     /// <remarks>
-    /// We DO NOT check this for correct syntax.
-    /// You can probably break this mod with an improper condition.
+    ///     We DO NOT check this for correct syntax.
+    ///     You can probably break this mod with an improper condition.
     /// </remarks>
     /// <example>DAY_OF_MONTH 5, SEASON spring</example>
     public string Condition { get; set; } = "";
@@ -37,13 +37,19 @@ internal class TimeTotemShopItemsConfig
 public static class TimeLocked
 {
     // ReSharper disable thrice MemberCanBePrivate.Global
-    public const string TimeTotemId = "Bioth.TimeLocked_TimeTotem";
-    public const string GroundhogShopId = "Bioth.TimeLocked_GroundhogShop";
-    public const string WorldHasTimeTotemStateQueryId = "TimeLocked.WORLD_HAS_TIME_TOTEM";
+    private static string _timeTotemId;
+    private static string _metotEmitId;
+
+    private static string _unstableTotemId;
+
+    //private static string _journeyTotemId;
+    private static string _groundhogShopId;
+    private static string _worldHasTimeTotemStateQueryId;
 
     private static IMod _mod;
     private static IModHelper _helper;
     private static ModConfig _config;
+    private static Random _random;
 
     // FIXME: remove this, use Host mail ? (for multiplayer)
     private static bool _shouldAdvanceToNextDay;
@@ -53,6 +59,14 @@ public static class TimeLocked
         _helper = withHelper;
         _mod = withMod;
         _config = _helper.ReadConfig<ModConfig>();
+        _random = new Random((int)(Game1.startingGameSeed != null ? Game1.startingGameSeed : 0));
+
+        _timeTotemId = $"{_mod.ModManifest.UniqueID}_TimeTotem";
+        _metotEmitId = $"{_mod.ModManifest.UniqueID}_MetotEmit";
+        _unstableTotemId = $"{_mod.ModManifest.UniqueID}_UnstableTotem";
+        //_journeyTotemId = $"{_mod.ModManifest.UniqueID}_JourneyTotem";
+        _groundhogShopId = $"{_mod.ModManifest.UniqueID}_GroundhogShop";
+        _worldHasTimeTotemStateQueryId = "TimeLocked.WORLD_HAS_TIME_TOTEM"; // TODO: update
     }
 
     public static void ToggleEnabled()
@@ -71,7 +85,7 @@ public static class TimeLocked
 
     public static void RegisterObjectSprites(AssetRequestedEventArgs e)
     {
-        if (!e.NameWithoutLocale.IsEquivalentTo("Mods/Bioth.TimeLocked/Objects")) return;
+        if (!e.NameWithoutLocale.IsEquivalentTo($"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture")) return;
         e.LoadFromModFile<Texture2D>("assets/Objects.png", AssetLoadPriority.Medium);
     }
 
@@ -82,21 +96,22 @@ public static class TimeLocked
 
         if (!e.NameWithoutLocale.IsEquivalentTo("Data/Objects")) return;
 
-        // Let's keep an eye on possible multiple registrations (Name != NameWithoutLocale)
-        _mod.Monitor.Log($"Injecting {TimeTotemId} object into {e.Name}", LogLevel.Debug);
+        // Keep an eye on possible multiple registrations (Name != NameWithoutLocale)
+        //_mod.Monitor.Log($"Injecting {TimeTotemId} object into {e.Name}", LogLevel.Debug);
 
         e.Edit(asset =>
         {
+            // Note: editing this Dictionary also edits the original `asset` object.
             var data = asset.AsDictionary<string, ObjectData>().Data;
 
             var timeTotem = new ObjectData
             {
-                Name = TimeTotemId,
+                Name = _timeTotemId,
                 DisplayName = _helper.Translation.Get("time-totem-name"),
                 Description = _helper.Translation.Get("time-totem-description"),
                 Type = "Basic",
                 // Category = 0,
-                Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects",
+                Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture",
                 SpriteIndex = 0,
                 CanBeGivenAsGift = false,
                 CanBeTrashed = true,
@@ -106,9 +121,39 @@ public static class TimeLocked
                 // ContextTags = null,
                 // CustomFields = null,
             };
-
-            // Somehow, editing the Dictionary also edits the original `asset` object ?
             data[timeTotem.Name] = timeTotem;
+
+            var metotEmit = new ObjectData
+            {
+                Name = _metotEmitId,
+                DisplayName = _helper.Translation.Get("metot-emit-name"),
+                Description = _helper.Translation.Get("metot-emit-description"),
+                Type = "Basic",
+                Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture",
+                SpriteIndex = 0,
+                CanBeGivenAsGift = false,
+                CanBeTrashed = true,
+                ExcludeFromFishingCollection = true,
+                ExcludeFromShippingCollection = true,
+                ExcludeFromRandomSale = true
+            };
+            data[metotEmit.Name] = metotEmit;
+
+            var unstableTotem = new ObjectData
+            {
+                Name = _metotEmitId,
+                DisplayName = _helper.Translation.Get("unstable-totem-name"),
+                Description = _helper.Translation.Get("unstable-totem-description"),
+                Type = "Basic",
+                Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture",
+                SpriteIndex = 0,
+                CanBeGivenAsGift = false,
+                CanBeTrashed = true,
+                ExcludeFromFishingCollection = true,
+                ExcludeFromShippingCollection = true,
+                ExcludeFromRandomSale = true
+            };
+            data[unstableTotem.Name] = unstableTotem;
         });
     }
 
@@ -120,7 +165,7 @@ public static class TimeLocked
     public static void RegisterWorldHasTimeTotemStateQuery()
     {
         GameStateQuery.Register(
-            WorldHasTimeTotemStateQueryId,
+            _worldHasTimeTotemStateQueryId,
             (_, _) => IsThereTimeTotemInWorldAlready()
         );
     }
@@ -133,7 +178,7 @@ public static class TimeLocked
         if (!e.NameWithoutLocale.IsEquivalentTo("Data/Shops")) return;
 
         // Let's keep an eye on possible multiple registrations (Name != NameWithoutLocale)
-        _mod.Monitor.Log($"Injecting Groundhog Shop into {e.Name}", LogLevel.Debug);
+        //_mod.Monitor.Log($"Injecting Groundhog Shop into {e.Name}", LogLevel.Debug);
 
         e.Edit(asset =>
         {
@@ -148,8 +193,8 @@ public static class TimeLocked
             foreach (var shopItem in packOfShopItems)
                 groundhogShopItems.Add(new ShopItemData
                 {
-                    Id = $"{GroundhogShopId}_{shopItemIndex++}_{shopItem.RequestedItemId}",
-                    ItemId = "(O)" + TimeTotemId,
+                    Id = $"{_groundhogShopId}_{shopItemIndex++}_{shopItem.RequestedItemId}",
+                    ItemId = "(O)" + _timeTotemId,
                     // MaxItems = 1,
                     // MinStack = 0,
                     // MaxStack = 0,
@@ -166,7 +211,7 @@ public static class TimeLocked
                     // ModData = null,
                     // PerItemCondition = null,
                     Condition = shopItem.Condition,
-                        // $"DAY_OF_MONTH {shopItem.Day}, SEASON {shopItem.Season}, !{WorldHasTimeTotemStateQueryId}",
+                    // $"DAY_OF_MONTH {shopItem.Day}, SEASON {shopItem.Season}, !{WorldHasTimeTotemStateQueryId}",
                     // ActionsOnPurchase = null,
                     // CustomFields = null,
                     TradeItemId = shopItem.RequestedItemId,
@@ -182,8 +227,8 @@ public static class TimeLocked
             // Extra, custom time shop items with special conditions
             groundhogShopItems.Add(new ShopItemData
             {
-                Id = $"{GroundhogShopId}_GreenRain",
-                ItemId = "(O)" + TimeTotemId,
+                Id = $"{_groundhogShopId}_GreenRain",
+                ItemId = "(O)" + _timeTotemId,
                 // RandomItemId = null,
                 MaxItems = 1,
                 // MinStack = 0,
@@ -200,7 +245,7 @@ public static class TimeLocked
                 // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
                 // ModData = null,
                 // PerItemCondition = null,
-                Condition = $"WEATHER Here GreenRain",
+                Condition = "WEATHER Here GreenRain",
                 // ActionsOnPurchase = null,
                 // CustomFields = null,
                 TradeItemId = "(O)MossySeed",
@@ -218,7 +263,7 @@ public static class TimeLocked
                 // AvailableStockModifierMode = QuantityModifier.QuantityModifierMode.Stack
             });
 
-            data[GroundhogShopId] = new ShopData
+            data[_groundhogShopId] = new ShopData
             {
                 Items = groundhogShopItems
                 // StackSizeVisibility = null,
@@ -249,8 +294,8 @@ public static class TimeLocked
                 var editor = asset.AsMap();
                 var map = editor.Data;
 
-                _mod.Monitor.Log($"Layers available in Backwoods: {map.Layers}", LogLevel.Info);
-                
+                //_mod.Monitor.Log($"Layers available in Backwoods: {map.Layers}", LogLevel.Info);
+
                 // var tile = GetTile(map, "Buildings", 25, 8);
                 var tile = GetTile(map, "Back", 25, 8);
                 if (tile == null)
@@ -259,27 +304,26 @@ public static class TimeLocked
                     return;
                 }
 
-                var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
+                var prop = new PropertyValue($"OpenShop {_groundhogShopId}");
                 tile.Properties["Action"] = prop;
             });
 
         // Experiment with a tile at Robin's (the little wood stack inside)
-        // if (e.Name.IsEquivalentTo("Maps/ScienceHouse"))
-        //     e.Edit(asset =>
-        //     {
-        //         var editor = asset.AsMap();
-        //         var map = editor.Data;
-        //
-        //         var tile = GetTile(map, "Buildings", 1, 18);
-        //         if (tile == null)
-        //         {
-        //             _mod.Monitor.Log("Cannot find shop's building tile!", LogLevel.Warn);
-        //             return;
-        //         }
-        //
-        //         var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
-        //         tile.Properties["Action"] = prop;
-        //     });
+        if (e.Name.IsEquivalentTo("Maps/ScienceHouse"))
+            e.Edit(asset =>
+            {
+                var editor = asset.AsMap();
+                var map = editor.Data;
+
+                var tile = GetTile(map, "Buildings", 1, 18);
+                if (tile == null)
+                {
+                    _mod.Monitor.Log("Cannot find shop's building tile!", LogLevel.Warn);
+                    return;
+                }
+
+                tile.Properties["Action"] = new PropertyValue($"OpenShop {_groundhogShopId}");
+            });
 
         // Wall on the right of the entrance.
         // TODO: this is not very roleplay, but it works for testing
@@ -296,10 +340,10 @@ public static class TimeLocked
                     return;
                 }
 
-                var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
+                var prop = new PropertyValue($"OpenShop {_groundhogShopId}");
                 tile.Properties["Action"] = prop;
 
-                _mod.Monitor.Log($"Added farmhouse shop tile: {prop}", LogLevel.Debug);
+                //_mod.Monitor.Log($"Added farmhouse shop tile: {prop}", LogLevel.Debug);
             });
     }
 
@@ -396,53 +440,95 @@ public static class TimeLocked
                && Context.IsPlayerFree
                && Context.CanPlayerMove
                && Game1.player.CurrentItem != null
-               && Game1.player.CurrentItem.ItemId == TimeTotemId;
+               && Game1.player.CurrentItem.ItemId == _timeTotemId;
     }
 
     public static void DoUseTimeTotemRightNow()
     {
         var actor = Game1.player;
-        
+
         AuthorizeAdvancingToNextDay();
 
+        // Consume a single totem
         actor.reduceActiveItemByOne();
-        
+
         // Animate the totem use
+        var animationDuration = 3000;
         Game1.screenGlow = false;
         actor.currentLocation.playSound("thunder");
         actor.canMove = false;
-        Game1.screenGlowOnce(Color.Chartreuse, hold: false);
+        Game1.screenGlowOnce(Color.Chartreuse, false);
         actor.faceDirection(2);
         actor.FarmerSprite.animateOnce(new FarmerSprite.AnimationFrame[1]
         {
-            new FarmerSprite.AnimationFrame(
+            new(
                 57,
-                2000,
-                secondaryArm: false,
-                flip: false,
+                animationDuration,
+                false,
+                false,
                 Farmer.canMoveNow,
-                behaviorAtEndOfFrame: true
+                true
             )
         });
 
+        var amountOfSeasonLoops = 3;
+        //var amountOfSmokePuffs = 128; // per season change
+
         var initialSeasonIndex = Game1.seasonIndex;
-        for (var seasonIncr = 1; seasonIncr <= 4; seasonIncr++)
+        for (var seasonIncr = 1; seasonIncr <= 4 * amountOfSeasonLoops; seasonIncr++)
         {
-            var delayedAction = new DelayedAction(400 * seasonIncr);
             var scopedSeasonIncr = seasonIncr;
-            delayedAction.behavior = new Action(() =>
+            DelayedAction.functionAfterDelay(() =>
             {
-                Game1.season = (Season) ((initialSeasonIndex + scopedSeasonIncr) % 4);
+                Game1.season = (Season)((initialSeasonIndex + scopedSeasonIncr) % 4);
                 Game1.setGraphicsForSeason();
-                Game1.screenGlowOnce(glowColor: Color.Chartreuse, hold: false, maxAlpha: 0.1f);
-                _mod.Monitor.Log($"Season changed: {Game1.season}", LogLevel.Info);
-            });
-            // delayedAction.location = location;
-            Game1.delayedActions.Add(delayedAction);
+
+                // for (var puffIndex = 0; puffIndex < amountOfSmokePuffs; puffIndex++)
+                // {
+                //     var puffPosition = GetRandom360degreeVector(scopedSeasonIncr * 96f);
+                //     Utility.addSmokePuff(Game1.currentLocation, Game1.player.Position + puffPosition);
+                // }
+            }, (int)Math.Floor(animationDuration * (1.0 / (4 * amountOfSeasonLoops + 1)) * seasonIncr));
         }
-        
-        DelayedAction.playSoundAfterDelay("rainsound", 2000);
-        
+
+        // Utility.getDaysOfBooksellerThisSeason()
+
+        var totemanimsprite = new TemporaryAnimatedSprite(0,
+            9999f,
+            1,
+            999,
+            Game1.player.Position + new Vector2(0f, -96f),
+            false,
+            false,
+            false,
+            0f)
+        {
+            motion = new Vector2(0f, -7f),
+            acceleration = new Vector2(0f, 0.1f),
+            scale = 1f,
+            scaleChange = 0.0618f,
+            alpha = 1f,
+            alphaFade = 0.0075f,
+            shakeIntensity = 1f,
+            initialPosition = Game1.player.Position + new Vector2(0f, -96f),
+            xPeriodic = true,
+            xPeriodicLoopTime = 1000f,
+            xPeriodicRange = 4f,
+            layerDepth = 1f
+        };
+        totemanimsprite.CopyAppearanceFromItemId(_timeTotemId);
+
+        Game1.Multiplayer.broadcastSprites(actor.currentLocation, totemanimsprite);
+
+        // ?
+        // Utility.sparkleWithinArea(
+        //     Utility.getRectangleCenteredAt(Game1.player.Position, 800), 256, Color.Magenta,
+        //     100, 0, "");
+
+        DelayedAction.playSoundAfterDelay("rainsound", animationDuration);
+        DelayedAction.functionAfterDelay(() => { Game1.screenGlowOnce(Color.Chartreuse, false, maxAlpha: 0.7f); },
+            animationDuration);
+
         // Nope: this uses translation keys from Stardew's Translation Domain ?
         // Game1.Multiplayer.broadcastGlobalMessage(
         //     translationKey: "feedback-time-totem-usage",
@@ -452,15 +538,29 @@ public static class TimeLocked
         // LocalizedContentManager
         // Game1.Multiplayer.globalChatInfoMessage();
         // _mod.Helper.Multiplayer.SendMessage();
-        Game1.chatBox.addInfoMessage("Used Game1.chatBox.addInfoMessage");
-        
-        Game1.addHUDMessage(new HUDMessage(
-            _helper.Translation.Get("feedback-time-totem-usage"),
-            HUDMessage.achievement_type
-        ));
+
+        //Utility.addSmokePuff();
+
+        Game1.chatBox.addInfoMessage(_helper.Translation.Get("feedback-time-totem-usage"));
+
+        // Game1.addHUDMessage(new HUDMessage(
+        //     _helper.Translation.Get("feedback-time-totem-usage"),
+        //     HUDMessage.achievement_type
+        // ));
+
         //Game1.pauseThenMessage(2000, message);
     }
-    
+
+    private static Vector2 GetRandom360degreeVector(float scale = 1.0f)
+    {
+        var vector2 = Vector2.Transform(
+            new Vector2(0.0f, -1f),
+            Matrix.CreateRotationZ((float)Utility.getRandomDouble(0.0, Math.Tau, _random))
+        );
+        vector2.Normalize();
+        return vector2 * scale;
+    }
+
     // public static bool CanInteractWithGroundhogRightNow()
     // {
     //     var clickedTile = _helper.Input.GetCursorPosition().GrabTile;
@@ -493,7 +593,7 @@ public static class TimeLocked
 
     public static bool IsThereTimeTotemInWorldAlready()
     {
-        return !Utility.ForEachItem(item => item.ItemId != TimeTotemId);
+        return !Utility.ForEachItem(item => item.ItemId != _timeTotemId);
     }
 
     public static bool IsAlreadyAdvancingToNextDay()
@@ -505,12 +605,12 @@ public static class TimeLocked
     {
         _shouldAdvanceToNextDay = true;
     }
-    
+
     public static void DenyAdvancingToNextDay()
     {
         _shouldAdvanceToNextDay = false;
     }
-    
+
     public static bool ShouldAdvanceToNextDay()
     {
         return _shouldAdvanceToNextDay;
@@ -520,20 +620,43 @@ public static class TimeLocked
     {
         if (!_config.EnableMod) return;
 
-        _mod.Monitor.Log($"Day was {Utility.getDateString()}.", LogLevel.Debug);
-        
+        //_mod.Monitor.Log($"Day was {Utility.getDateString()}.", LogLevel.Debug);
+
         // Skip the very first night, when a brand new game launches, before the first day.
         if (Game1.dayOfMonth == 0) return;
 
         if (ShouldAdvanceToNextDay())
         {
-            _mod.Monitor.Log($"Advancing to day after {Utility.getDateString()}.", LogLevel.Debug);
+            if (_config.ChaoticTime)
+            {
+                //_mod.Monitor.Log($"Advancing to random day after {Utility.getDateString()}.", LogLevel.Debug);
+                DenyAdvancingToNextDay();
+                var todayHash = ComputeTodayHash();
+                var amountOfLoops = 0;
+                while (ComputeTodayHash() == todayHash)
+                {
+                    Game1.dayOfMonth = _random.Next() % 28 + 1;
+                    Game1.season = (Season)(_random.Next() % 4);
+
+                    if (++amountOfLoops > 100) break; // infinite loops prevention
+                }
+                
+                Game1.setGraphicsForSeason();
+                return;
+            }
+
+            //_mod.Monitor.Log($"Advancing to day after {Utility.getDateString()}.", LogLevel.Debug);
             DenyAdvancingToNextDay();
             return;
         }
 
         // Well, then, let's loop this day like it's Groundhog day (almost).
-        _mod.Monitor.Log($"Repeating {Utility.getDateString()}.", LogLevel.Debug);
+        //_mod.Monitor.Log($"Repeating {Utility.getDateString()}.", LogLevel.Debug);
         Game1.dayOfMonth--;
+    }
+
+    private static string ComputeTodayHash()
+    {
+        return Utility.getDateString();
     }
 }

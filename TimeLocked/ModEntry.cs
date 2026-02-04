@@ -49,9 +49,10 @@ public class ModEntry : Mod
         // Just a debug tool to help us figure out things ; this is our first mod. 
         if (e.Button.IsActionButton())
         {
-            // _mod?.Monitor.Log(
-            //     $"Grabbed Tile {_mod.Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}",
-            //     LogLevel.Info);
+            _mod?.Monitor.Log(
+                $"Grabbed Tile {_mod.Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}",
+                LogLevel.Info
+            );
 
             // Lists all available object ids (not the ones in the current game)
             //_mod?.Monitor.Log($"Object keys: {Game1.objectData.Keys.Join()}", LogLevel.Info);
@@ -112,6 +113,20 @@ public class ModEntry : Mod
             },
             getValue: () => _config.ShowOnOffMessage,
             setValue: value => _config.ShowOnOffMessage = value
+        );
+        configMenu.AddBoolOption(
+            ModManifest,
+            name: () => Helper.Translation.Get("config-chaotic-time"),
+            tooltip: () =>
+            {
+                // ReSharper disable once ConvertIfStatementToReturnStatement
+                if (_config.ChaoticTime)
+                    return Helper.Translation.Get("config-chaotic-time-tooltip-on");
+                else
+                    return Helper.Translation.Get("config-chaotic-time-tooltip-off");
+            },
+            getValue: () => _config.ChaoticTime,
+            setValue: value => _config.ChaoticTime = value
         );
         configMenu.AddKeybind(
             ModManifest,
