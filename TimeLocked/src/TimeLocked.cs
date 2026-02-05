@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.VisualBasic.FileIO;
-using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
-using StardewValley.GameData.Objects;
 using StardewValley.GameData.Shops;
+using TimeLocked.Object;
 using xTile;
 using xTile.Dimensions;
 using xTile.ObjectModel;
@@ -37,36 +36,48 @@ internal class TimeTotemShopItemsConfig
 public static class TimeLocked
 {
     // ReSharper disable thrice MemberCanBePrivate.Global
-    private static string _timeTotemId;
-    private static string _metotEmitId;
+    private static string _timeTotemForwardId;
+    private static string _timeTotemBackwardId;
+    private static string _timeTotemRandomId;
 
-    private static string _unstableTotemId;
+    private static TimeTotem[] _totems;
 
-    //private static string _journeyTotemId;
     private static string _groundhogShopId;
     private static string _worldHasTimeTotemStateQueryId;
 
     private static IMod _mod;
     private static IModHelper _helper;
     private static ModConfig _config;
-    private static Random _random;
+
+    /// <summary>
+    ///     We use our own RNG in order to leave the game's RNG unaffected.
+    ///     We do use the same seed as the game's RNG.
+    /// </summary>
+    public static Random Random { get; private set; }
 
     // FIXME: remove this, use Host mail ? (for multiplayer)
-    private static bool _shouldAdvanceToNextDay;
+    //private static bool _shouldAdvanceToNextDay;
 
     public static void Initialize(IMod withMod, IModHelper withHelper)
     {
         _helper = withHelper;
         _mod = withMod;
         _config = _helper.ReadConfig<ModConfig>();
-        _random = new Random((int)(Game1.startingGameSeed != null ? Game1.startingGameSeed : 0));
+        Random = new Random((int)(Game1.startingGameSeed != null ? Game1.startingGameSeed : 42));
 
-        _timeTotemId = $"{_mod.ModManifest.UniqueID}_TimeTotem";
-        _metotEmitId = $"{_mod.ModManifest.UniqueID}_MetotEmit";
-        _unstableTotemId = $"{_mod.ModManifest.UniqueID}_UnstableTotem";
-        //_journeyTotemId = $"{_mod.ModManifest.UniqueID}_JourneyTotem";
+        _timeTotemForwardId = $"{_mod.ModManifest.UniqueID}_TimeTotem";
+        _timeTotemBackwardId = $"{_mod.ModManifest.UniqueID}_TimeTotemBackward";
+        _timeTotemRandomId = $"{_mod.ModManifest.UniqueID}_TimeTotemRandom";
+
         _groundhogShopId = $"{_mod.ModManifest.UniqueID}_GroundhogShop";
         _worldHasTimeTotemStateQueryId = "TimeLocked.WORLD_HAS_TIME_TOTEM"; // TODO: update
+
+        _totems = new TimeTotem[]
+        {
+            new TimeTotemBackward(_mod, _helper, _timeTotemBackwardId),
+            new TimeTotemForward(_mod, _helper, _timeTotemForwardId)
+            // new TimeTotemRandom(_mod, _helper, _timeTotemRandomId),
+        };
     }
 
     public static void ToggleEnabled()
@@ -74,7 +85,7 @@ public static class TimeLocked
         _config.EnableMod = !_config.EnableMod;
         _helper.WriteConfig(_config);
 
-        _mod.Monitor.Log($"Mod Enabled: {_config.EnableMod}", LogLevel.Debug);
+        //_mod.Monitor.Log($"Mod Enabled: {_config.EnableMod}", LogLevel.Debug);
 
         if (_config.ShowOnOffMessage)
             Game1.addHUDMessage(new HUDMessage(
@@ -89,73 +100,74 @@ public static class TimeLocked
         e.LoadFromModFile<Texture2D>("assets/Objects.png", AssetLoadPriority.Medium);
     }
 
-    public static void RegisterTimeTotemObject(AssetRequestedEventArgs e)
-    {
-        // NOTE: Stardew Valley requests Data/Objects only once, at the very beginning.
-        //_mod.Monitor.Log($"OnAssetRequested {e.NameWithoutLocale}", LogLevel.Info);
-
-        if (!e.NameWithoutLocale.IsEquivalentTo("Data/Objects")) return;
-
-        // Keep an eye on possible multiple registrations (Name != NameWithoutLocale)
-        //_mod.Monitor.Log($"Injecting {TimeTotemId} object into {e.Name}", LogLevel.Debug);
-
-        e.Edit(asset =>
-        {
-            // Note: editing this Dictionary also edits the original `asset` object.
-            var data = asset.AsDictionary<string, ObjectData>().Data;
-
-            var timeTotem = new ObjectData
-            {
-                Name = _timeTotemId,
-                DisplayName = _helper.Translation.Get("time-totem-name"),
-                Description = _helper.Translation.Get("time-totem-description"),
-                Type = "Basic",
-                // Category = 0,
-                Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture",
-                SpriteIndex = 0,
-                CanBeGivenAsGift = false,
-                CanBeTrashed = true,
-                ExcludeFromFishingCollection = true,
-                ExcludeFromShippingCollection = true,
-                ExcludeFromRandomSale = true
-                // ContextTags = null,
-                // CustomFields = null,
-            };
-            data[timeTotem.Name] = timeTotem;
-
-            var metotEmit = new ObjectData
-            {
-                Name = _metotEmitId,
-                DisplayName = _helper.Translation.Get("metot-emit-name"),
-                Description = _helper.Translation.Get("metot-emit-description"),
-                Type = "Basic",
-                Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture",
-                SpriteIndex = 0,
-                CanBeGivenAsGift = false,
-                CanBeTrashed = true,
-                ExcludeFromFishingCollection = true,
-                ExcludeFromShippingCollection = true,
-                ExcludeFromRandomSale = true
-            };
-            data[metotEmit.Name] = metotEmit;
-
-            var unstableTotem = new ObjectData
-            {
-                Name = _metotEmitId,
-                DisplayName = _helper.Translation.Get("unstable-totem-name"),
-                Description = _helper.Translation.Get("unstable-totem-description"),
-                Type = "Basic",
-                Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture",
-                SpriteIndex = 0,
-                CanBeGivenAsGift = false,
-                CanBeTrashed = true,
-                ExcludeFromFishingCollection = true,
-                ExcludeFromShippingCollection = true,
-                ExcludeFromRandomSale = true
-            };
-            data[unstableTotem.Name] = unstableTotem;
-        });
-    }
+    // TODO: remove
+    // public static void RegisterTimeTotemObject(AssetRequestedEventArgs e)
+    // {
+    //     // NOTE: Stardew Valley requests Data/Objects only once, at the very beginning.
+    //     //_mod.Monitor.Log($"OnAssetRequested {e.NameWithoutLocale}", LogLevel.Info);
+    //
+    //     // if (!e.NameWithoutLocale.IsEquivalentTo("Data/Objects")) return;
+    //
+    //     // Keep an eye on possible multiple registrations (Name != NameWithoutLocale)
+    //     //_mod.Monitor.Log($"Injecting {TimeTotemId} object into {e.Name}", LogLevel.Debug);
+    //
+    //     // e.Edit(asset =>
+    //     // {
+    //     //     // Note: editing this Dictionary also edits the original `asset` object.
+    //     //     var data = asset.AsDictionary<string, ObjectData>().Data;
+    //     //
+    //     //     // var timeTotem = new ObjectData
+    //     //     // {
+    //     //     //     Name = _timeTotemForwardId,
+    //     //     //     DisplayName = _helper.Translation.Get("time-totem-name"),
+    //     //     //     Description = _helper.Translation.Get("time-totem-description"),
+    //     //     //     Type = "Basic",
+    //     //     //     // Category = 0,
+    //     //     //     Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture",
+    //     //     //     SpriteIndex = 0,
+    //     //     //     CanBeGivenAsGift = false,
+    //     //     //     CanBeTrashed = true,
+    //     //     //     ExcludeFromFishingCollection = true,
+    //     //     //     ExcludeFromShippingCollection = true,
+    //     //     //     ExcludeFromRandomSale = true
+    //     //     //     // ContextTags = null,
+    //     //     //     // CustomFields = null,
+    //     //     // };
+    //     //     // data[timeTotem.Name] = timeTotem;
+    //     //
+    //     //     // var metotEmit = new ObjectData
+    //     //     // {
+    //     //     //     Name = _timeTotemBackwardId,
+    //     //     //     DisplayName = _helper.Translation.Get("metot-emit-name"),
+    //     //     //     Description = _helper.Translation.Get("metot-emit-description"),
+    //     //     //     Type = "Basic",
+    //     //     //     Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture",
+    //     //     //     SpriteIndex = 0,
+    //     //     //     CanBeGivenAsGift = false,
+    //     //     //     CanBeTrashed = true,
+    //     //     //     ExcludeFromFishingCollection = true,
+    //     //     //     ExcludeFromShippingCollection = true,
+    //     //     //     ExcludeFromRandomSale = true
+    //     //     // };
+    //     //     // data[metotEmit.Name] = metotEmit;
+    //     //
+    //     //     // var unstableTotem = new ObjectData
+    //     //     // {
+    //     //     //     Name = _timeTotemBackwardId,
+    //     //     //     DisplayName = _helper.Translation.Get("unstable-totem-name"),
+    //     //     //     Description = _helper.Translation.Get("unstable-totem-description"),
+    //     //     //     Type = "Basic",
+    //     //     //     Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture",
+    //     //     //     SpriteIndex = 0,
+    //     //     //     CanBeGivenAsGift = false,
+    //     //     //     CanBeTrashed = true,
+    //     //     //     ExcludeFromFishingCollection = true,
+    //     //     //     ExcludeFromShippingCollection = true,
+    //     //     //     ExcludeFromRandomSale = true
+    //     //     // };
+    //     //     // data[unstableTotem.Name] = unstableTotem;
+    //     // });
+    // }
 
     /// <summary>
     ///     Register our own game state query about whether at least one time totem was found in the world, or not.
@@ -194,7 +206,7 @@ public static class TimeLocked
                 groundhogShopItems.Add(new ShopItemData
                 {
                     Id = $"{_groundhogShopId}_{shopItemIndex++}_{shopItem.RequestedItemId}",
-                    ItemId = "(O)" + _timeTotemId,
+                    ItemId = "(O)" + _timeTotemForwardId,
                     // MaxItems = 1,
                     // MinStack = 0,
                     // MaxStack = 0,
@@ -228,7 +240,7 @@ public static class TimeLocked
             groundhogShopItems.Add(new ShopItemData
             {
                 Id = $"{_groundhogShopId}_GreenRain",
-                ItemId = "(O)" + _timeTotemId,
+                ItemId = "(O)" + _timeTotemForwardId,
                 // RandomItemId = null,
                 MaxItems = 1,
                 // MinStack = 0,
@@ -327,6 +339,7 @@ public static class TimeLocked
 
         // Wall on the right of the entrance.
         // TODO: this is not very roleplay, but it works for testing
+        // TODO: this disappears after the house is upgraded !!
         if (e.Name.IsEquivalentTo("Maps/FarmHouse"))
             e.Edit(asset =>
             {
@@ -368,11 +381,14 @@ public static class TimeLocked
                 if (rowIndex == 0)
                     continue; // skip the first row, it's headers
 
+                if (fields == null)
+                    continue; // skip empty lines
+
                 var datum = new TimeTotemShopItemsConfig();
                 var fieldIndex = 0;
                 foreach (var field in fields)
                 {
-                    // OH MY GOD WHY
+                    // OH MY GOD WHY (I can't use a C# lib for CSV, and JSON is JuSt hOrrible Nonsense)
                     switch (fieldIndex)
                     {
                         case 0:
@@ -428,138 +444,138 @@ public static class TimeLocked
         return layer.PickTile(pixelPosition, Game1.viewport.Size);
     }
 
-    public static bool CanUseTimeTotemRightNow()
-    {
-        //
-        // Rule: Prevent wasteful consumption of time totems.
-        // Why: It's too easy to double tap by accident.
-        //
-        // …
-        // 
-        return !IsAlreadyAdvancingToNextDay()
-               && Context.IsPlayerFree
-               && Context.CanPlayerMove
-               && Game1.player.CurrentItem != null
-               && Game1.player.CurrentItem.ItemId == _timeTotemId;
-    }
+    // public static bool CanUseTimeTotemRightNow()
+    // {
+    //     //
+    //     // Rule: Prevent wasteful consumption of time totems.
+    //     // Why: It's too easy to double tap by accident.
+    //     //
+    //     // …
+    //     // 
+    //     return !IsAlreadyAdvancingToNextDay()
+    //            && Context.IsPlayerFree
+    //            && Context.CanPlayerMove
+    //            && Game1.player.CurrentItem != null
+    //            && Game1.player.CurrentItem.ItemId == _timeTotemForwardId;
+    // }
 
-    public static void DoUseTimeTotemRightNow()
-    {
-        var actor = Game1.player;
+    // public static void DoUseTimeTotemRightNow()
+    // {
+    //     var actor = Game1.player;
+    //
+    //     AuthorizeAdvancingToNextDay();
+    //
+    //     // Consume a single totem
+    //     actor.reduceActiveItemByOne();
+    //
+    //     // Animate the totem use
+    //     var animationDuration = 3000;
+    //     Game1.screenGlow = false;
+    //     actor.currentLocation.playSound("thunder");
+    //     actor.canMove = false;
+    //     Game1.screenGlowOnce(Color.Chartreuse, false);
+    //     actor.faceDirection(2);
+    //     actor.FarmerSprite.animateOnce(new FarmerSprite.AnimationFrame[1]
+    //     {
+    //         new(
+    //             57,
+    //             animationDuration,
+    //             false,
+    //             false,
+    //             Farmer.canMoveNow,
+    //             true
+    //         )
+    //     });
+    //
+    //     var amountOfSeasonLoops = 3;
+    //     //var amountOfSmokePuffs = 128; // per season change
+    //
+    //     var initialSeasonIndex = Game1.seasonIndex;
+    //     for (var seasonIncr = 1; seasonIncr <= 4 * amountOfSeasonLoops; seasonIncr++)
+    //     {
+    //         var scopedSeasonIncr = seasonIncr;
+    //         DelayedAction.functionAfterDelay(() =>
+    //         {
+    //             Game1.season = (Season)((initialSeasonIndex + scopedSeasonIncr) % 4);
+    //             Game1.setGraphicsForSeason();
+    //
+    //             // for (var puffIndex = 0; puffIndex < amountOfSmokePuffs; puffIndex++)
+    //             // {
+    //             //     var puffPosition = GetRandom360degreeVector(scopedSeasonIncr * 96f);
+    //             //     Utility.addSmokePuff(Game1.currentLocation, Game1.player.Position + puffPosition);
+    //             // }
+    //         }, (int)Math.Floor(animationDuration * (1.0 / (4 * amountOfSeasonLoops + 1)) * seasonIncr));
+    //     }
+    //
+    //     // Utility.getDaysOfBooksellerThisSeason()
+    //
+    //     var totemanimsprite = new TemporaryAnimatedSprite(0,
+    //         9999f,
+    //         1,
+    //         999,
+    //         Game1.player.Position + new Vector2(0f, -96f),
+    //         false,
+    //         false,
+    //         false,
+    //         0f)
+    //     {
+    //         motion = new Vector2(0f, -7f),
+    //         acceleration = new Vector2(0f, 0.1f),
+    //         scale = 1f,
+    //         scaleChange = 0.0618f,
+    //         alpha = 1f,
+    //         alphaFade = 0.0075f,
+    //         shakeIntensity = 1f,
+    //         initialPosition = Game1.player.Position + new Vector2(0f, -96f),
+    //         xPeriodic = true,
+    //         xPeriodicLoopTime = 1000f,
+    //         xPeriodicRange = 4f,
+    //         layerDepth = 1f
+    //     };
+    //     totemanimsprite.CopyAppearanceFromItemId(_timeTotemForwardId);
+    //
+    //     Game1.Multiplayer.broadcastSprites(actor.currentLocation, totemanimsprite);
+    //
+    //     // ?
+    //     // Utility.sparkleWithinArea(
+    //     //     Utility.getRectangleCenteredAt(Game1.player.Position, 800), 256, Color.Magenta,
+    //     //     100, 0, "");
+    //
+    //     DelayedAction.playSoundAfterDelay("rainsound", animationDuration);
+    //     DelayedAction.functionAfterDelay(() => { Game1.screenGlowOnce(Color.Chartreuse, false, maxAlpha: 0.7f); },
+    //         animationDuration);
+    //
+    //     // Nope: this uses translation keys from Stardew's Translation Domain ?
+    //     // Game1.Multiplayer.broadcastGlobalMessage(
+    //     //     translationKey: "feedback-time-totem-usage",
+    //     //     onlyShowIfEmpty: false,
+    //     //     location: null
+    //     // );
+    //     // LocalizedContentManager
+    //     // Game1.Multiplayer.globalChatInfoMessage();
+    //     // _mod.Helper.Multiplayer.SendMessage();
+    //
+    //     //Utility.addSmokePuff();
+    //
+    //     Game1.chatBox.addInfoMessage(_helper.Translation.Get("feedback-time-totem-usage"));
+    //
+    //     // Game1.addHUDMessage(new HUDMessage(
+    //     //     _helper.Translation.Get("feedback-time-totem-usage"),
+    //     //     HUDMessage.achievement_type
+    //     // ));
+    //
+    //     //Game1.pauseThenMessage(2000, message);
+    // }
 
-        AuthorizeAdvancingToNextDay();
-
-        // Consume a single totem
-        actor.reduceActiveItemByOne();
-
-        // Animate the totem use
-        var animationDuration = 3000;
-        Game1.screenGlow = false;
-        actor.currentLocation.playSound("thunder");
-        actor.canMove = false;
-        Game1.screenGlowOnce(Color.Chartreuse, false);
-        actor.faceDirection(2);
-        actor.FarmerSprite.animateOnce(new FarmerSprite.AnimationFrame[1]
-        {
-            new(
-                57,
-                animationDuration,
-                false,
-                false,
-                Farmer.canMoveNow,
-                true
-            )
-        });
-
-        var amountOfSeasonLoops = 3;
-        //var amountOfSmokePuffs = 128; // per season change
-
-        var initialSeasonIndex = Game1.seasonIndex;
-        for (var seasonIncr = 1; seasonIncr <= 4 * amountOfSeasonLoops; seasonIncr++)
-        {
-            var scopedSeasonIncr = seasonIncr;
-            DelayedAction.functionAfterDelay(() =>
-            {
-                Game1.season = (Season)((initialSeasonIndex + scopedSeasonIncr) % 4);
-                Game1.setGraphicsForSeason();
-
-                // for (var puffIndex = 0; puffIndex < amountOfSmokePuffs; puffIndex++)
-                // {
-                //     var puffPosition = GetRandom360degreeVector(scopedSeasonIncr * 96f);
-                //     Utility.addSmokePuff(Game1.currentLocation, Game1.player.Position + puffPosition);
-                // }
-            }, (int)Math.Floor(animationDuration * (1.0 / (4 * amountOfSeasonLoops + 1)) * seasonIncr));
-        }
-
-        // Utility.getDaysOfBooksellerThisSeason()
-
-        var totemanimsprite = new TemporaryAnimatedSprite(0,
-            9999f,
-            1,
-            999,
-            Game1.player.Position + new Vector2(0f, -96f),
-            false,
-            false,
-            false,
-            0f)
-        {
-            motion = new Vector2(0f, -7f),
-            acceleration = new Vector2(0f, 0.1f),
-            scale = 1f,
-            scaleChange = 0.0618f,
-            alpha = 1f,
-            alphaFade = 0.0075f,
-            shakeIntensity = 1f,
-            initialPosition = Game1.player.Position + new Vector2(0f, -96f),
-            xPeriodic = true,
-            xPeriodicLoopTime = 1000f,
-            xPeriodicRange = 4f,
-            layerDepth = 1f
-        };
-        totemanimsprite.CopyAppearanceFromItemId(_timeTotemId);
-
-        Game1.Multiplayer.broadcastSprites(actor.currentLocation, totemanimsprite);
-
-        // ?
-        // Utility.sparkleWithinArea(
-        //     Utility.getRectangleCenteredAt(Game1.player.Position, 800), 256, Color.Magenta,
-        //     100, 0, "");
-
-        DelayedAction.playSoundAfterDelay("rainsound", animationDuration);
-        DelayedAction.functionAfterDelay(() => { Game1.screenGlowOnce(Color.Chartreuse, false, maxAlpha: 0.7f); },
-            animationDuration);
-
-        // Nope: this uses translation keys from Stardew's Translation Domain ?
-        // Game1.Multiplayer.broadcastGlobalMessage(
-        //     translationKey: "feedback-time-totem-usage",
-        //     onlyShowIfEmpty: false,
-        //     location: null
-        // );
-        // LocalizedContentManager
-        // Game1.Multiplayer.globalChatInfoMessage();
-        // _mod.Helper.Multiplayer.SendMessage();
-
-        //Utility.addSmokePuff();
-
-        Game1.chatBox.addInfoMessage(_helper.Translation.Get("feedback-time-totem-usage"));
-
-        // Game1.addHUDMessage(new HUDMessage(
-        //     _helper.Translation.Get("feedback-time-totem-usage"),
-        //     HUDMessage.achievement_type
-        // ));
-
-        //Game1.pauseThenMessage(2000, message);
-    }
-
-    private static Vector2 GetRandom360degreeVector(float scale = 1.0f)
-    {
-        var vector2 = Vector2.Transform(
-            new Vector2(0.0f, -1f),
-            Matrix.CreateRotationZ((float)Utility.getRandomDouble(0.0, Math.Tau, _random))
-        );
-        vector2.Normalize();
-        return vector2 * scale;
-    }
+    // private static Vector2 GetRandom360degreeVector(float scale = 1.0f)
+    // {
+    //     var vector2 = Vector2.Transform(
+    //         new Vector2(0.0f, -1f),
+    //         Matrix.CreateRotationZ((float)Utility.getRandomDouble(0.0, Math.Tau, _random))
+    //     );
+    //     vector2.Normalize();
+    //     return vector2 * scale;
+    // }
 
     // public static bool CanInteractWithGroundhogRightNow()
     // {
@@ -593,7 +609,8 @@ public static class TimeLocked
 
     public static bool IsThereTimeTotemInWorldAlready()
     {
-        return !Utility.ForEachItem(item => item.ItemId != _timeTotemId);
+        // TODO: fix me
+        return !Utility.ForEachItem(item => item.ItemId != _timeTotemForwardId);
     }
 
     public static bool IsAlreadyAdvancingToNextDay()
@@ -602,20 +619,20 @@ public static class TimeLocked
         // return _shouldAdvanceToNextDay || !_config.EnableMod;
     }
 
-    public static void AuthorizeAdvancingToNextDay()
-    {
-        _shouldAdvanceToNextDay = true;
-    }
+    // public static void AuthorizeAdvancingToNextDay()
+    // {
+    //     _shouldAdvanceToNextDay = true;
+    // }
 
-    public static void DenyAdvancingToNextDay()
-    {
-        _shouldAdvanceToNextDay = false;
-    }
+    // public static void DenyAdvancingToNextDay()
+    // {
+    //     _shouldAdvanceToNextDay = false;
+    // }
 
-    public static bool ShouldAdvanceToNextDay()
-    {
-        return _shouldAdvanceToNextDay;
-    }
+    // public static bool ShouldAdvanceToNextDay()
+    // {
+    //     return _shouldAdvanceToNextDay;
+    // }
 
     public static void LoopDayPerhaps()
     {
@@ -626,38 +643,58 @@ public static class TimeLocked
         // Skip the very first night, when a brand new game launches, before the first day.
         if (Game1.dayOfMonth == 0) return;
 
-        if (ShouldAdvanceToNextDay())
+        //var anyTotemWasUsed = false;
+        foreach (var totem in _totems)
         {
-            if (_config.ChaoticTime)
-            {
-                //_mod.Monitor.Log($"Advancing to random day after {Utility.getDateString()}.", LogLevel.Debug);
-                DenyAdvancingToNextDay();
-                var todayHash = ComputeTodayHash();
-                var amountOfLoops = 0;
-                while (ComputeTodayHash() == todayHash)
-                {
-                    Game1.dayOfMonth = _random.Next() % 28 + 1;
-                    Game1.season = (Season)(_random.Next() % 4);
+            if (!totem.WasUsed()) continue;
 
-                    if (++amountOfLoops > 100) break; // infinite loops prevention
-                }
-                
-                Game1.setGraphicsForSeason();
-                return;
-            }
-
-            //_mod.Monitor.Log($"Advancing to day after {Utility.getDateString()}.", LogLevel.Debug);
-            DenyAdvancingToNextDay();
-            return;
+            //anyTotemWasUsed = true;
+            totem.ApplyEffect();
         }
+
+        foreach (var totem in _totems) totem.ResetUsageCount();
+
+        //if (anyTotemWasUsed) return;
 
         // Well, then, let's loop this day like it's Groundhog day (almost).
         //_mod.Monitor.Log($"Repeating {Utility.getDateString()}.", LogLevel.Debug);
         Game1.dayOfMonth--;
     }
 
-    private static string ComputeTodayHash()
+    public static void NormalizeDate(ref int day, ref int season, ref int year)
     {
-        return Utility.getDateString();
+        // In C#:  -7 % 4 == -3
+        season += Math.DivRem(day - 1, 28, out day);
+        // … so we patch DivRem to our needs (-7 % 4 == 1)
+        if (day < 0)
+        {
+            day += 28;
+            season--;
+        }
+
+        day++; // go back to 1-indexed days
+
+        year += Math.DivRem(season, 4, out season);
+        if (season < 0)
+        {
+            season += 4;
+            year--;
+        }
+
+        // Feature: quickly go to year 2 by going backward the first day, then forward.
+        if (year < 1) year = 1;
+    }
+
+    public static void WarpInTime(int days)
+    {
+        var day = Game1.dayOfMonth + days;
+        var season = Game1.seasonIndex;
+        var year = Game1.year;
+
+        NormalizeDate(ref day, ref season, ref year);
+
+        Game1.dayOfMonth = day;
+        Game1.season = (Season)season;
+        Game1.year = year;
     }
 }

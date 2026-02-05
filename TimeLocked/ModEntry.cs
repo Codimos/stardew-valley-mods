@@ -27,6 +27,7 @@ public class ModEntry : Mod
         helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
         helper.Events.Content.AssetRequested += Content_AssetRequested;
 
+        // TODO: look into TriggerActionManager.Raise("DayEnding");
         var harmony = new Harmony(ModManifest.UniqueID);
         harmony.Patch(
             AccessTools.Method(typeof(Game1), "_newDayAfterFade"),
@@ -37,19 +38,6 @@ public class ModEntry : Mod
     private static void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
     {
         if (e.Button == _config.ToggleModKey) TimeLocked.ToggleEnabled();
-        
-        // FIXME: this should be false when the player is picking up mature crops (how?)
-        if (
-            e.Button.IsActionButton()
-            && !e.IsSuppressed()
-            && !Game1.isActionAtCurrentCursorTile
-            && !Game1.isInspectionAtCurrentCursorTile
-            && !Game1.isSpeechAtCurrentCursorTile
-            && TimeLocked.CanUseTimeTotemRightNow()
-        )
-        {
-            TimeLocked.DoUseTimeTotemRightNow();
-        }
 
         // Just a debug tool to help us figure out things ; this is our first mod. 
         if (e.Button.IsActionButton())
@@ -76,7 +64,7 @@ public class ModEntry : Mod
     private static void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
     {
         TimeLocked.RegisterObjectSprites(e);
-        TimeLocked.RegisterTimeTotemObject(e);
+        //TimeLocked.RegisterTimeTotemObject(e);
         TimeLocked.RegisterGroundhogShop(e);
         TimeLocked.RegisterGroundhogShopTile(e);
     }
