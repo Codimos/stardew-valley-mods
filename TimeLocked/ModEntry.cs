@@ -37,14 +37,19 @@ public class ModEntry : Mod
     private static void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
     {
         if (e.Button == _config.ToggleModKey) TimeLocked.ToggleEnabled();
-
-        // FIXME: this should be false when the player is asking to open a chest or shop or whatever HELP NEEDED
+        
+        // FIXME: this should be false when the player is picking up mature crops (how?)
         if (
             e.Button.IsActionButton()
             && !e.IsSuppressed()
+            && !Game1.isActionAtCurrentCursorTile
+            && !Game1.isInspectionAtCurrentCursorTile
+            && !Game1.isSpeechAtCurrentCursorTile
             && TimeLocked.CanUseTimeTotemRightNow()
         )
+        {
             TimeLocked.DoUseTimeTotemRightNow();
+        }
 
         // Just a debug tool to help us figure out things ; this is our first mod. 
         if (e.Button.IsActionButton())

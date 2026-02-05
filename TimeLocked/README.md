@@ -22,10 +22,11 @@ Edit the JSON files in the `i18n/` directory.
 ## Roadmap
 
 - [x] Get the Time Loop to work
-- [x] Create a Time Totem
 - [x] Create a Time Totem shop
 - [ ] Integrate the Time Totem shop
+- [x] Create a Time Totem for going forward once
+- [ ] Create a Time Totem for going backwards once
+- [ ] Create a Time Totem for going somewhen else
 - [ ] Animate the Time Totem use
 - [ ] Wizard sends a mail after the first day loop
 - [ ] Allow Farm Hands to use the Time Totem
-- [ ] Chaos mode

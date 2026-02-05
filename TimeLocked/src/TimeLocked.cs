@@ -598,7 +598,8 @@ public static class TimeLocked
 
     public static bool IsAlreadyAdvancingToNextDay()
     {
-        return _shouldAdvanceToNextDay || !_config.EnableMod;
+        return false;
+        // return _shouldAdvanceToNextDay || !_config.EnableMod;
     }
 
     public static void AuthorizeAdvancingToNextDay()
