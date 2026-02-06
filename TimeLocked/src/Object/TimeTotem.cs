@@ -13,7 +13,6 @@ public abstract class TimeTotem
     protected readonly string id;
     protected readonly IMod mod;
 
-    // protected bool wasUsed;
     protected int amountOfUsesThisCycle;
 
     protected TimeTotem(
@@ -28,7 +27,6 @@ public abstract class TimeTotem
 
         helper.Events.Content.AssetRequested += Content_AssetRequested;
         helper.Events.Input.ButtonPressed += Input_ButtonPressed;
-        // helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
     }
 
     protected void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
@@ -58,8 +56,10 @@ public abstract class TimeTotem
             && !Game1.isSpeechAtCurrentCursorTile
             && CanUseTimeTotemRightNow()
         )
+        {
+            helper.Input.Suppress(e.Button);
             DoUseTimeTotemRightNow();
-        // TODO: suppress the button input
+        }
     }
 
     protected ObjectData MakeObjectDataForTotem()

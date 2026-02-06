@@ -100,21 +100,21 @@ public class ModEntry : Mod
             getValue: () => _config.ShowOnOffMessage,
             setValue: value => _config.ShowOnOffMessage = value
         );
-        configMenu.AddBoolOption(
-            ModManifest,
-            name: () => Helper.Translation.Get("config-chaotic-time"),
-            tooltip: () =>
-            {
-                // ReSharper disable once ConvertIfStatementToReturnStatement
-                // ReSharper disable once RedundantIfElseBlock
-                if (_config.ChaoticTime)
-                    return Helper.Translation.Get("config-chaotic-time-tooltip-on");
-                else
-                    return Helper.Translation.Get("config-chaotic-time-tooltip-off");
-            },
-            getValue: () => _config.ChaoticTime,
-            setValue: value => _config.ChaoticTime = value
-        );
+        // configMenu.AddBoolOption(
+        //     ModManifest,
+        //     name: () => Helper.Translation.Get("config-chaotic-time"),
+        //     tooltip: () =>
+        //     {
+        //         // ReSharper disable once ConvertIfStatementToReturnStatement
+        //         // ReSharper disable once RedundantIfElseBlock
+        //         if (_config.ChaoticTime)
+        //             return Helper.Translation.Get("config-chaotic-time-tooltip-on");
+        //         else
+        //             return Helper.Translation.Get("config-chaotic-time-tooltip-off");
+        //     },
+        //     getValue: () => _config.ChaoticTime,
+        //     setValue: value => _config.ChaoticTime = value
+        // );
         configMenu.AddKeybind(
             ModManifest,
             name: () => Helper.Translation.Get("config-toggle-mod-key"),
