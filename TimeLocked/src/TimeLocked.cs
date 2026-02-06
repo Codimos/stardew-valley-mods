@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Microsoft.VisualBasic.FileIO;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.GameData.Shops;
 using TimeLocked.Object;
@@ -16,16 +18,15 @@ namespace TimeLocked;
 
 internal class TimeTotemShopItemsConfig
 {
-    // public int Day { get; set; } = 1;
-    // public string Season { get; set; } = "spring";
     public string RequestedItemId { get; set; } = "(O)771"; // fiber
-    public int RequestedItemQuantity { get; set; } = 11;
+    
+    public int RequestedItemQuantity { get; set; } = 10;
 
     /// <summary>
     ///     Described in the SMAPI DSL of Conditions.
     /// </summary>
     /// <remarks>
-    ///     We DO NOT check this for correct syntax.
+    ///     We DO NOT check this field for valid syntax.
     ///     You can probably break this mod with an improper condition.
     /// </remarks>
     /// <example>DAY_OF_MONTH 5, SEASON spring</example>
@@ -58,10 +59,10 @@ public static class TimeLocked
     // FIXME: remove this, use Host mail ? (for multiplayer)
     //private static bool _shouldAdvanceToNextDay;
 
-    public static void Initialize(IMod withMod, IModHelper withHelper)
+    public static void Initialize(IMod forMod, IModHelper withHelper)
     {
         _helper = withHelper;
-        _mod = withMod;
+        _mod = forMod;
         _config = _helper.ReadConfig<ModConfig>();
         Random = new Random((int)(Game1.startingGameSeed != null ? Game1.startingGameSeed : 42));
 
@@ -75,8 +76,8 @@ public static class TimeLocked
         _totems = new TimeTotem[]
         {
             new TimeTotemBackward(_mod, _helper, _timeTotemBackwardId),
-            new TimeTotemForward(_mod, _helper, _timeTotemForwardId)
-            // new TimeTotemRandom(_mod, _helper, _timeTotemRandomId),
+            new TimeTotemForward(_mod, _helper, _timeTotemForwardId),
+            new TimeTotemRandom(_mod, _helper, _timeTotemRandomId),
         };
     }
 
@@ -99,75 +100,6 @@ public static class TimeLocked
         if (!e.NameWithoutLocale.IsEquivalentTo($"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture")) return;
         e.LoadFromModFile<Texture2D>("assets/Objects.png", AssetLoadPriority.Medium);
     }
-
-    // TODO: remove
-    // public static void RegisterTimeTotemObject(AssetRequestedEventArgs e)
-    // {
-    //     // NOTE: Stardew Valley requests Data/Objects only once, at the very beginning.
-    //     //_mod.Monitor.Log($"OnAssetRequested {e.NameWithoutLocale}", LogLevel.Info);
-    //
-    //     // if (!e.NameWithoutLocale.IsEquivalentTo("Data/Objects")) return;
-    //
-    //     // Keep an eye on possible multiple registrations (Name != NameWithoutLocale)
-    //     //_mod.Monitor.Log($"Injecting {TimeTotemId} object into {e.Name}", LogLevel.Debug);
-    //
-    //     // e.Edit(asset =>
-    //     // {
-    //     //     // Note: editing this Dictionary also edits the original `asset` object.
-    //     //     var data = asset.AsDictionary<string, ObjectData>().Data;
-    //     //
-    //     //     // var timeTotem = new ObjectData
-    //     //     // {
-    //     //     //     Name = _timeTotemForwardId,
-    //     //     //     DisplayName = _helper.Translation.Get("time-totem-name"),
-    //     //     //     Description = _helper.Translation.Get("time-totem-description"),
-    //     //     //     Type = "Basic",
-    //     //     //     // Category = 0,
-    //     //     //     Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture",
-    //     //     //     SpriteIndex = 0,
-    //     //     //     CanBeGivenAsGift = false,
-    //     //     //     CanBeTrashed = true,
-    //     //     //     ExcludeFromFishingCollection = true,
-    //     //     //     ExcludeFromShippingCollection = true,
-    //     //     //     ExcludeFromRandomSale = true
-    //     //     //     // ContextTags = null,
-    //     //     //     // CustomFields = null,
-    //     //     // };
-    //     //     // data[timeTotem.Name] = timeTotem;
-    //     //
-    //     //     // var metotEmit = new ObjectData
-    //     //     // {
-    //     //     //     Name = _timeTotemBackwardId,
-    //     //     //     DisplayName = _helper.Translation.Get("metot-emit-name"),
-    //     //     //     Description = _helper.Translation.Get("metot-emit-description"),
-    //     //     //     Type = "Basic",
-    //     //     //     Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture",
-    //     //     //     SpriteIndex = 0,
-    //     //     //     CanBeGivenAsGift = false,
-    //     //     //     CanBeTrashed = true,
-    //     //     //     ExcludeFromFishingCollection = true,
-    //     //     //     ExcludeFromShippingCollection = true,
-    //     //     //     ExcludeFromRandomSale = true
-    //     //     // };
-    //     //     // data[metotEmit.Name] = metotEmit;
-    //     //
-    //     //     // var unstableTotem = new ObjectData
-    //     //     // {
-    //     //     //     Name = _timeTotemBackwardId,
-    //     //     //     DisplayName = _helper.Translation.Get("unstable-totem-name"),
-    //     //     //     Description = _helper.Translation.Get("unstable-totem-description"),
-    //     //     //     Type = "Basic",
-    //     //     //     Texture = $"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture",
-    //     //     //     SpriteIndex = 0,
-    //     //     //     CanBeGivenAsGift = false,
-    //     //     //     CanBeTrashed = true,
-    //     //     //     ExcludeFromFishingCollection = true,
-    //     //     //     ExcludeFromShippingCollection = true,
-    //     //     //     ExcludeFromRandomSale = true
-    //     //     // };
-    //     //     // data[unstableTotem.Name] = unstableTotem;
-    //     // });
-    // }
 
     /// <summary>
     ///     Register our own game state query about whether at least one time totem was found in the world, or not.
@@ -196,11 +128,11 @@ public static class TimeLocked
         {
             var data = asset.AsDictionary<string, ShopData>().Data;
 
-            var packOfShopItems = GetGroundhogShopDailyItems();
+            var packOfShopItems = GetGroundhogShopItems();
 
             var groundhogShopItems = new List<ShopItemData>();
 
-            // Daily time shop items
+            // Configured shop items
             var shopItemIndex = 1;
             foreach (var shopItem in packOfShopItems)
                 groundhogShopItems.Add(new ShopItemData
@@ -236,7 +168,7 @@ public static class TimeLocked
                     // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
                 });
 
-            // Extra, custom time shop items with special conditions
+            // Extra, custom time shop items with special conditions (TODO: remove from here, put into CSV)
             groundhogShopItems.Add(new ShopItemData
             {
                 Id = $"{_groundhogShopId}_GreenRain",
@@ -360,75 +292,209 @@ public static class TimeLocked
             });
     }
 
-    private static List<TimeTotemShopItemsConfig> GetGroundhogShopDailyItems()
+    private static List<TimeTotemShopItemsConfig> GetGroundhogShopItems()
     {
-        // TODO: path join, what's the API again?  (apparently this works anyway)
-        var path = _mod.Helper.DirectoryPath + "/" + "assets" + "/" + "groundhog_shop_items.csv";
-
+        // TODO: put this data into an Asset to let other mods edit it
+        
+        var csvPath = PathUtilities.NormalizePath(
+            _mod.Helper.DirectoryPath + "/" + "assets" + "/" + "groundhog_shop_items.csv"
+        ); 
+        
         var shopItems = new List<TimeTotemShopItemsConfig>();
+        
+        var datum = new TimeTotemShopItemsConfig();
 
-        using (var parser = new TextFieldParser(path))
+        var csvData = ReadCsvFile(csvPath);
+        var csvLine = 2;
+        foreach (var csvDatum in csvData)
         {
-            parser.TextFieldType = FieldType.Delimited;
-            parser.SetDelimiters(",");
-            var rowIndex = -1;
-            while (!parser.EndOfData)
+            datum.Condition = csvDatum["Condition"];
+            datum.RequestedItemId = csvDatum["RequestedItemId"];
+            var quantityOk = int.TryParse(csvDatum["RequestedItemQuantity"], out var requestedItemQuantity);
+            if (!quantityOk)
             {
-                rowIndex++;
-
-                var fields = parser.ReadFields();
-
-                if (rowIndex == 0)
-                    continue; // skip the first row, it's headers
-
-                if (fields == null)
-                    continue; // skip empty lines
-
-                var datum = new TimeTotemShopItemsConfig();
-                var fieldIndex = 0;
-                foreach (var field in fields)
-                {
-                    // OH MY GOD WHY (I can't use a C# lib for CSV, and JSON is JuSt hOrrible Nonsense)
-                    switch (fieldIndex)
-                    {
-                        case 0:
-                            var quantity = 13;
-                            var quantityOk = int.TryParse(field, out quantity);
-                            datum.RequestedItemQuantity = quantity;
-                            // datum.Season = field;
-                            break;
-                        case 1:
-                            datum.RequestedItemId = field;
-                            // var day = 0;
-                            // var dayOk = int.TryParse(field, out day);
-                            // datum.Day = day;
-                            break;
-                        case 2:
-                            datum.Condition = field;
-                            break;
-                        case 3:
-                            break;
-                    }
-
-                    fieldIndex++;
-                }
-
-                //_mod.Monitor.Log($"CSV Row #{rowIndex}: {datum.Season} {datum.Day}  {datum.RequestedItemQuantity}  {datum.RequestedItemId}", LogLevel.Info);
-                shopItems.Add(datum);
+                _mod.Monitor.Log(
+                    $"Invalid RequestedItemQuantity in the CSV at line {csvLine} in {csvPath}",
+                    LogLevel.Warn
+                );
+                requestedItemQuantity = 1;
             }
+            datum.RequestedItemQuantity = requestedItemQuantity;
+            
+            csvLine++;
         }
+        
+        shopItems.Add(datum);
+
+        // using (var parser = new TextFieldParser(path))
+        // {
+        //     parser.TextFieldType = FieldType.Delimited;
+        //     parser.SetDelimiters(",");
+        //     var rowIndex = -1;
+        //     while (!parser.EndOfData)
+        //     {
+        //         rowIndex++;
+        //
+        //         var fields = parser.ReadFields();
+        //
+        //         if (rowIndex == 0)
+        //             continue; // skip the first row, it's headers
+        //
+        //         if (fields == null)
+        //             continue; // skip empty lines
+        //
+        //         var datum = new TimeTotemShopItemsConfig();
+        //         var fieldIndex = 0;
+        //         foreach (var field in fields)
+        //         {
+        //             // OH MY GOD WHY (I can't use a C# lib for CSV, and JSON is JuSt hOrrible Nonsense)
+        //             switch (fieldIndex)
+        //             {
+        //                 case 0:
+        //                     var quantity = 13;
+        //                     var quantityOk = int.TryParse(field, out quantity);
+        //                     datum.RequestedItemQuantity = quantity;
+        //                     // datum.Season = field;
+        //                     break;
+        //                 case 1:
+        //                     datum.RequestedItemId = field;
+        //                     // var day = 0;
+        //                     // var dayOk = int.TryParse(field, out day);
+        //                     // datum.Day = day;
+        //                     break;
+        //                 case 2:
+        //                     datum.Condition = field;
+        //                     break;
+        //                 case 3:
+        //                     break;
+        //             }
+        //
+        //             fieldIndex++;
+        //         }
+        //
+        //         //_mod.Monitor.Log($"CSV Row #{rowIndex}: {datum.Season} {datum.Day}  {datum.RequestedItemQuantity}  {datum.RequestedItemId}", LogLevel.Info);
+        //         shopItems.Add(datum);
+        //     }
+        // }
 
         return shopItems;
-
-        // I want proper CSV loading.
-        // > "The DLL cannot be loaded" if we use another lib ; am I building wrong?
-        // using (var reader = new StreamReader(path))
-        // using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
-        // {
-        //     var records = csv.GetRecords<TimeTotemShopDailyConfig>();
-        //     _mod.Monitor.Log($"HAS READ CSV ({records.Count()} records)", LogLevel.Alert);
-        // }
     }
+    
+    // I want proper CSV loading.
+    // > "The DLL cannot be loaded" if we use another lib ; am I building wrong?
+    // using (var reader = new StreamReader(path))
+    // using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
+    // {
+    //     var records = csv.GetRecords<TimeTotemShopDailyConfig>();
+    //     _mod.Monitor.Log($"HAS READ CSV ({records.Count()} records)", LogLevel.Alert);
+    // }
+
+    /// <summary>
+    /// Homemade CSV parser with a lot of drawbacks and issues.
+    /// But I could not manage to load a proper, external (nuget) CSV reader solution into this mod.
+    /// Also, JSON SUCKS HARD as a configuration format.  It was never meant to be read/written by humans.
+    /// </summary>
+    /// <param name="filePath"></param>
+    /// <param name="delimiter"></param>
+    /// <returns></returns>
+    public static List<Dictionary<string, string>> ReadCsvFile(string filePath, string delimiter = ",")
+    {
+        var data = new List<Dictionary<string, string>>();
+        
+        if (!File.Exists(filePath)) return null;
+        
+        using (var parser = new TextFieldParser(filePath))
+        {
+            parser.SetDelimiters(delimiter);
+        
+            var wasHeadersParsed = false;
+            var headers = new Dictionary<int, string>();
+        
+            while (!parser.EndOfData)
+            {
+                var rowFields = parser.ReadFields();
+                if (rowFields == null) continue;
+                
+                if (!wasHeadersParsed)
+                {
+                    for (var i = 0; i < rowFields.Length; i++) headers[i] = rowFields[i];
+                    wasHeadersParsed = true;
+                    continue;
+                }
+                
+                var datum = new Dictionary<string, string>();
+                for (var i = 0; i < rowFields.Length; i++) datum[headers[i]] = rowFields[i];
+                data.Add(datum);
+            }
+        }
+        
+        return data;
+    }
+    
+    // public static IEnumerable<T> ReadCsvFile<T>(string fileFullPath, string delimiter = ",") where T : new()
+    // {
+    //     if (!File.Exists(fileFullPath))
+    //     {
+    //         return null;
+    //     }
+    //
+    //     var list = new List<T>();
+    //     var csvFields = GetAllFieldOfClass<T>();
+    //     var fieldDict = new Dictionary<int, MemberInfo>();
+    //
+    //     using (TextFieldParser parser = new TextFieldParser(fileFullPath))
+    //     {
+    //         parser.SetDelimiters(delimiter);
+    //
+    //         bool headerParsed = false;
+    //
+    //         while (!parser.EndOfData)
+    //         {
+    //             string[] rowFields = parser.ReadFields();
+    //             if (!headerParsed)
+    //             {
+    //                 for (int i = 0; i < rowFields.Length; i++)
+    //                 {
+    //                     // First row shall be the header!
+    //                     var csvField = csvFields.Where(f => f.Name == rowFields[i]).FirstOrDefault();
+    //                     if (csvField != null)
+    //                     {
+    //                         fieldDict.Add(i, csvField);
+    //                     }
+    //                 }
+    //                 headerParsed = true;
+    //             }
+    //             else
+    //             {
+    //                 T newObj = new T();
+    //                 for (int i = 0; i < rowFields.Length; i++)
+    //                 {
+    //                     var csvFied = fieldDict[i];
+    //                     var record = rowFields[i];
+    //
+    //                     if (csvFied is FieldInfo)
+    //                     {
+    //                         ((FieldInfo)csvFied).SetValue(newObj, record);
+    //                     }
+    //                     else if (csvFied is PropertyInfo)
+    //                     {
+    //                         var pi = (PropertyInfo)csvFied;
+    //                         pi.SetValue(newObj, Convert.ChangeType(record, pi.PropertyType), null);
+    //                     }
+    //                     else
+    //                     {
+    //                         throw new Exception("Unhandled case.");
+    //                     }
+    //                 }
+    //                 if (newObj != null)
+    //                 {
+    //                     list.Add(newObj);
+    //                 }
+    //             }
+    //         }
+    //     }
+    //     return list;
+    // }
 
     /// <summary>Get a tile from the map.</summary>
     /// <param name="map">The map instance.</param>

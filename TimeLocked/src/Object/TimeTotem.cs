@@ -9,13 +9,13 @@ namespace TimeLocked.Object;
 
 public abstract class TimeTotem
 {
-    protected readonly IMod mod;
     protected readonly IModHelper helper;
     protected readonly string id;
-    
+    protected readonly IMod mod;
+
     // protected bool wasUsed;
-    protected int amountOfUsesThisCycle = 0;
-    
+    protected int amountOfUsesThisCycle;
+
     protected TimeTotem(
         IMod mod,
         IModHelper helper,
@@ -39,10 +39,10 @@ public abstract class TimeTotem
         {
             // Note: editing this Dictionary also edits the original `asset` object.
             var data = asset.AsDictionary<string, ObjectData>().Data;
-            
+
             var timeTotem = MakeObjectDataForTotem();
             timeTotem = ConfigureObjectData(timeTotem);
-            
+
             data[timeTotem.Name] = timeTotem;
         });
     }
@@ -58,10 +58,8 @@ public abstract class TimeTotem
             && !Game1.isSpeechAtCurrentCursorTile
             && CanUseTimeTotemRightNow()
         )
-        {
             DoUseTimeTotemRightNow();
-            // TODO: suppress the button input
-        }
+        // TODO: suppress the button input
     }
 
     protected ObjectData MakeObjectDataForTotem()
@@ -76,7 +74,7 @@ public abstract class TimeTotem
             ExcludeFromFishingCollection = true,
             ExcludeFromShippingCollection = true,
             Texture = $"Mods/{mod.ModManifest.UniqueID}/Objects/Texture",
-            SpriteIndex = 0,
+            SpriteIndex = 0
         };
     }
 
@@ -124,22 +122,22 @@ public abstract class TimeTotem
         var actor = Game1.player;
 
         var animationDuration = 3000;
-        
+
         Game1.screenGlow = false;
         Game1.screenGlowOnce(Color.Chartreuse, false);
-        
+
         actor.currentLocation.playSound("thunder");
         actor.canMove = false;
         actor.faceDirection(2); // DOWN  (where is the constant for this?)
         actor.FarmerSprite.animateOnce(new FarmerSprite.AnimationFrame[]
         {
             new(
-                57,
-                animationDuration,
-                false,
-                false,
-                Farmer.canMoveNow,
-                true
+                frame: 57,
+                milliseconds: animationDuration,
+                secondaryArm: false,
+                flip: false,
+                frameBehavior: Farmer.canMoveNow,
+                behaviorAtEndOfFrame: true
             )
         });
 
@@ -160,7 +158,7 @@ public abstract class TimeTotem
                 //     var puffPosition = GetRandom360degreeVector(scopedSeasonIncr * 96f);
                 //     Utility.addSmokePuff(Game1.currentLocation, Game1.player.Position + puffPosition);
                 // }
-            }, (int)Math.Floor(animationDuration * (1.0 / (4 * amountOfSeasonLoops + 1)) * seasonIncr));
+            }, (int)Math.Floor(animationDuration * (1.0f / (4.0f * amountOfSeasonLoops + 1.0f)) * seasonIncr));
         }
 
         var animatedSprite = new TemporaryAnimatedSprite(
@@ -197,8 +195,10 @@ public abstract class TimeTotem
         //     100, 0, "");
 
         DelayedAction.playSoundAfterDelay("rainsound", animationDuration);
-        DelayedAction.functionAfterDelay(() => { Game1.screenGlowOnce(Color.Chartreuse, false, maxAlpha: 0.7f); },
-            animationDuration);
+        DelayedAction.functionAfterDelay(
+            () => { Game1.screenGlowOnce(Color.Chartreuse, false, maxAlpha: 0.7f); },
+            animationDuration
+        );
 
         // Nope: this uses translation keys from Stardew's Translation Domain ?
         // Game1.Multiplayer.broadcastGlobalMessage(
@@ -206,12 +206,8 @@ public abstract class TimeTotem
         //     onlyShowIfEmpty: false,
         //     location: null
         // );
-        // Game1.Multiplayer.globalChatInfoMessage();
-        // _mod.Helper.Multiplayer.SendMessage();
 
-        //Utility.addSmokePuff();
-
-        // TODO: fix for multi and for different totems
+        // TODO: fix for multiplayer
         Game1.chatBox.addInfoMessage(GetFeedbackMessage());
 
         // Game1.addHUDMessage(new HUDMessage(

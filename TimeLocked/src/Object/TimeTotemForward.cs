@@ -19,7 +19,7 @@ public class TimeTotemForward : TimeTotem
     {
         totem.DisplayName = helper.Translation.Get("time-totem-forward-name");
         totem.Description = helper.Translation.Get("time-totem-forward-description");
-        totem.SpriteIndex = 0;
+        totem.SpriteIndex = 1;
         
         return totem;
     }

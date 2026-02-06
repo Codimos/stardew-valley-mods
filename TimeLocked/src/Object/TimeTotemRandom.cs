@@ -18,7 +18,7 @@ public class TimeTotemRandom : TimeTotem
     {
         totem.DisplayName = helper.Translation.Get("time-totem-random-name");
         totem.Description = helper.Translation.Get("time-totem-random-description");
-        totem.SpriteIndex = 0; // TODO
+        totem.SpriteIndex = 2;
 
         return totem;
     }
@@ -36,6 +36,7 @@ public class TimeTotemRandom : TimeTotem
 
         for (var i = 0; i < amountOfUsesThisCycle; i++)
         {
+            // Rule: avoid as best as we can having the next random day being today
             var amountOfLoops = 0;
             while (ComputeTodayHash() == todayHash)
             {
