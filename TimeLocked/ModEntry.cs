@@ -10,9 +10,8 @@ namespace TimeLocked;
 // ReSharper disable once UnusedType.Global
 public class ModEntry : Mod
 {
-    // ReSharper disable twice NotAccessedField.Local
-    private static IMod _mod;
-    private static ModConfig _config;
+    private IMod _mod;
+    private ModConfig _config;
 
     /// <summary>The mod entry point, called after the mod is first loaded.</summary>
     /// <param name="helper">Provides simplified APIs for writing mods.</param>
@@ -25,9 +24,9 @@ public class ModEntry : Mod
 
         helper.Events.Input.ButtonPressed += Input_ButtonPressed;
         helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
-        helper.Events.Content.AssetRequested += Content_AssetRequested;
 
-        // TODO: look into TriggerActionManager.Raise("DayEnding");
+        // TODO: look into TriggerActionManager.Raise("DayEnding"); (maybe it'll suit us?)
+        // Harmony is pretty clever and useful, but I'd rather rely on exposed events if we can.
         var harmony = new Harmony(ModManifest.UniqueID);
         harmony.Patch(
             AccessTools.Method(typeof(Game1), "_newDayAfterFade"),
@@ -35,40 +34,32 @@ public class ModEntry : Mod
         );
     }
 
-    private static void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
+    private void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
     {
         if (e.Button == _config.ToggleModKey) TimeLocked.ToggleEnabled();
 
         // Just a debug tool to help us figure out things ; this is our first mod. 
         if (e.Button.IsActionButton())
-        {
             _mod?.Monitor.Log(
-                $"Grabbed Tile {_mod.Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}",
+                $"Grabbed Tile {Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}",
                 LogLevel.Info
             );
-
             // Lists all available object ids (not the ones in the current game)
             //_mod?.Monitor.Log($"Object keys: {Game1.objectData.Keys.Join()}", LogLevel.Info);
-
             // Checks whether a time totem is in the world somewhere already
             //_mod?.Monitor.Log($"Today's Time Totem is in game: {TimeLocked.IsTodaysTimeTotemInWorldAlready()}", LogLevel.Info);
-        }
     }
 
     private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
     {
         RegisterWithGenericModConfigMenu();
-        TimeLocked.RegisterWorldHasTimeTotemStateQuery();
     }
 
-    private static void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
-    {
-        TimeLocked.RegisterObjectSprites(e);
-        //TimeLocked.RegisterTimeTotemObject(e);
-        TimeLocked.RegisterGroundhogShop(e);
-        TimeLocked.RegisterGroundhogShopTile(e);
-    }
-
+    /// <summary>
+    ///     Be compatible with the mod spacechase0.GenericModConfigMenu that adds an UI to edit the config.
+    ///     Users can still edit the config.json file that will be created in this mod's directory.
+    ///     See also ModConfig for the data structure of our configuration.
+    /// </summary>
     private void RegisterWithGenericModConfigMenu()
     {
         // Get the Generic Mod Config Menu's API (if available)
@@ -81,24 +72,26 @@ public class ModEntry : Mod
         // Register our mod
         configMenu.Register(
             ModManifest,
-            () => _config = new ModConfig(),
-            () => Helper.WriteConfig(_config)
+            save: () => Helper.WriteConfig(_config),
+            reset: () => _config = new ModConfig()
         );
 
-        // Register our options
+        // Register our metadata for each of our configuration entries
         configMenu.AddBoolOption(
             ModManifest,
             name: () => Helper.Translation.Get("config-mod-enabled"),
             tooltip: () => Helper.Translation.Get("config-mod-enabled-tooltip"),
-            getValue: () => _config.EnableMod,
-            setValue: value => _config.EnableMod = value
+            getValue: () => _config.ModEnabled,
+            setValue: value => _config.ModEnabled = value
         );
         configMenu.AddBoolOption(
             ModManifest,
             name: () => Helper.Translation.Get("config-show-on-off-message"),
             tooltip: () =>
             {
+                // This is more legible like this I believe.
                 // ReSharper disable once ConvertIfStatementToReturnStatement
+                // ReSharper disable once RedundantIfElseBlock
                 if (_config.ShowOnOffMessage)
                     return Helper.Translation.Get("config-show-on-off-message-tooltip-on");
                 else
@@ -113,6 +106,7 @@ public class ModEntry : Mod
             tooltip: () =>
             {
                 // ReSharper disable once ConvertIfStatementToReturnStatement
+                // ReSharper disable once RedundantIfElseBlock
                 if (_config.ChaoticTime)
                     return Helper.Translation.Get("config-chaotic-time-tooltip-on");
                 else

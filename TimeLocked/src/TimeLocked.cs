@@ -18,8 +18,10 @@ namespace TimeLocked;
 
 internal class TimeTotemShopItemsConfig
 {
+    public string SoldItemId { get; set; } = "(O)771"; // fiber
+    public int SoldItemQuantity { get; set; } = 1;
+
     public string RequestedItemId { get; set; } = "(O)771"; // fiber
-    
     public int RequestedItemQuantity { get; set; } = 10;
 
     /// <summary>
@@ -33,22 +35,26 @@ internal class TimeTotemShopItemsConfig
     public string Condition { get; set; } = "";
 }
 
+// Went with a static singleton pattern 'cause everyone else was doing it.
+// Still not sure why.  Perhaps easier mod interoperability ?
+// It's pretty bad, since one can access it BEFORE it is Initialized(…) by our ModEntry.
+// Other mods can use the WasInitialized() method, and call Initialize(…) themselves if needed. 
 // https://stardewvalleywiki.com/Modding:Index
 public static class TimeLocked
 {
-    // ReSharper disable thrice MemberCanBePrivate.Global
-    private static string _timeTotemForwardId;
-    private static string _timeTotemBackwardId;
-    private static string _timeTotemRandomId;
-
     private static TimeTotem[] _totems;
 
     private static string _groundhogShopId;
-    private static string _worldHasTimeTotemStateQueryId;
+    private static string _worldHasAnyTimeTotemStateQueryId;
 
     private static IMod _mod;
     private static IModHelper _helper;
     private static ModConfig _config;
+
+    // ReSharper disable thrice MemberCanBePrivate.Global because leave me alone
+    public static string TimeTotemForwardId { get; private set; }
+    public static string TimeTotemBackwardId { get; private set; }
+    public static string TimeTotemRandomId { get; private set; }
 
     /// <summary>
     ///     We use our own RNG in order to leave the game's RNG unaffected.
@@ -56,41 +62,63 @@ public static class TimeLocked
     /// </summary>
     public static Random Random { get; private set; }
 
-    // FIXME: remove this, use Host mail ? (for multiplayer)
-    //private static bool _shouldAdvanceToNextDay;
-
-    public static void Initialize(IMod forMod, IModHelper withHelper)
+    public static void Initialize(IMod forMod, IModHelper helper)
     {
-        _helper = withHelper;
+        if (WasInitialized()) return;
+        
+        _helper = helper;
         _mod = forMod;
         _config = _helper.ReadConfig<ModConfig>();
         Random = new Random((int)(Game1.startingGameSeed != null ? Game1.startingGameSeed : 42));
 
-        _timeTotemForwardId = $"{_mod.ModManifest.UniqueID}_TimeTotem";
-        _timeTotemBackwardId = $"{_mod.ModManifest.UniqueID}_TimeTotemBackward";
-        _timeTotemRandomId = $"{_mod.ModManifest.UniqueID}_TimeTotemRandom";
-
         _groundhogShopId = $"{_mod.ModManifest.UniqueID}_GroundhogShop";
-        _worldHasTimeTotemStateQueryId = "TimeLocked.WORLD_HAS_TIME_TOTEM"; // TODO: update
+        _worldHasAnyTimeTotemStateQueryId = $"{_mod.ModManifest.UniqueID}_WORLD_HAS_ANY_TIME_TOTEM";
+        
+        TimeTotemForwardId = $"{_mod.ModManifest.UniqueID}_TimeTotemForward";
+        TimeTotemBackwardId = $"{_mod.ModManifest.UniqueID}_TimeTotemBackward";
+        TimeTotemRandomId = $"{_mod.ModManifest.UniqueID}_TimeTotemRandom";
 
         _totems = new TimeTotem[]
         {
-            new TimeTotemBackward(_mod, _helper, _timeTotemBackwardId),
-            new TimeTotemForward(_mod, _helper, _timeTotemForwardId),
-            new TimeTotemRandom(_mod, _helper, _timeTotemRandomId),
+            new TimeTotemBackward(_mod, _helper, TimeTotemBackwardId),
+            new TimeTotemForward(_mod, _helper, TimeTotemForwardId),
+            new TimeTotemRandom(_mod, _helper, TimeTotemRandomId)
         };
+
+        _helper.Events.Content.AssetRequested += Content_AssetRequested;
+        _helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
+    }
+
+    private static bool WasInitialized()
+    {
+        return _config != null;
+    }
+    
+    private static void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
+    {
+        RegisterObjectSprites(e);
+        RegisterGroundhogShop(e);
+        RegisterGroundhogShopTile(e);
+    }
+
+    private static void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
+    {
+        RegisterWorldHasTimeTotemStateQuery();
     }
 
     public static void ToggleEnabled()
     {
-        _config.EnableMod = !_config.EnableMod;
+        _config.ModEnabled = !_config.ModEnabled;
         _helper.WriteConfig(_config);
 
-        //_mod.Monitor.Log($"Mod Enabled: {_config.EnableMod}", LogLevel.Debug);
+        _mod.Monitor.Log(
+            _helper.Translation.Get("feedback-mod-" + (_config.ModEnabled ? "en" : "dis") + "abled"),
+            LogLevel.Info
+        );
 
         if (_config.ShowOnOffMessage)
             Game1.addHUDMessage(new HUDMessage(
-                _helper.Translation.Get("feedback-mod-" + (_config.EnableMod ? "en" : "dis") + "abled"),
+                _helper.Translation.Get("feedback-mod-" + (_config.ModEnabled ? "en" : "dis") + "abled"),
                 HUDMessage.achievement_type
             ));
     }
@@ -109,11 +137,12 @@ public static class TimeLocked
     public static void RegisterWorldHasTimeTotemStateQuery()
     {
         GameStateQuery.Register(
-            _worldHasTimeTotemStateQueryId,
+            _worldHasAnyTimeTotemStateQueryId,
             (_, _) => IsThereTimeTotemInWorldAlready()
         );
     }
 
+    // TODO: move the Shop to its own class, like Totems
     public static void RegisterGroundhogShop(AssetRequestedEventArgs e)
     {
         // NOTE: Stardew Valley requests Data/Objects only once, at the very beginning.
@@ -138,7 +167,7 @@ public static class TimeLocked
                 groundhogShopItems.Add(new ShopItemData
                 {
                     Id = $"{_groundhogShopId}_{shopItemIndex++}_{shopItem.RequestedItemId}",
-                    ItemId = "(O)" + _timeTotemForwardId,
+                    ItemId = "(O)" + TimeTotemForwardId,
                     // MaxItems = 1,
                     // MinStack = 0,
                     // MaxStack = 0,
@@ -172,7 +201,7 @@ public static class TimeLocked
             groundhogShopItems.Add(new ShopItemData
             {
                 Id = $"{_groundhogShopId}_GreenRain",
-                ItemId = "(O)" + _timeTotemForwardId,
+                ItemId = "(O)" + TimeTotemForwardId,
                 // RandomItemId = null,
                 MaxItems = 1,
                 // MinStack = 0,
@@ -295,36 +324,29 @@ public static class TimeLocked
     private static List<TimeTotemShopItemsConfig> GetGroundhogShopItems()
     {
         // TODO: put this data into an Asset to let other mods edit it
-        
+
         var csvPath = PathUtilities.NormalizePath(
             _mod.Helper.DirectoryPath + "/" + "assets" + "/" + "groundhog_shop_items.csv"
-        ); 
-        
+        );
+
         var shopItems = new List<TimeTotemShopItemsConfig>();
-        
-        var datum = new TimeTotemShopItemsConfig();
+        var shopItem = new TimeTotemShopItemsConfig();
 
         var csvData = ReadCsvFile(csvPath);
         var csvLine = 2;
+
         foreach (var csvDatum in csvData)
         {
-            datum.Condition = csvDatum["Condition"];
-            datum.RequestedItemId = csvDatum["RequestedItemId"];
-            var quantityOk = int.TryParse(csvDatum["RequestedItemQuantity"], out var requestedItemQuantity);
-            if (!quantityOk)
-            {
-                _mod.Monitor.Log(
-                    $"Invalid RequestedItemQuantity in the CSV at line {csvLine} in {csvPath}",
-                    LogLevel.Warn
-                );
-                requestedItemQuantity = 1;
-            }
-            datum.RequestedItemQuantity = requestedItemQuantity;
-            
+            shopItem.Condition = csvDatum["Condition"];
+            shopItem.SoldItemId = csvDatum["SoldItemId"];
+            shopItem.SoldItemQuantity = ParseInt("SoldItemQuantity", csvDatum, csvLine, 1);
+            shopItem.RequestedItemId = csvDatum["RequestedItemId"];
+            shopItem.RequestedItemQuantity = ParseInt("RequestedItemQuantity", csvDatum, csvLine, 1);
+
             csvLine++;
         }
-        
-        shopItems.Add(datum);
+
+        shopItems.Add(shopItem);
 
         // using (var parser = new TextFieldParser(path))
         // {
@@ -378,8 +400,20 @@ public static class TimeLocked
         // }
 
         return shopItems;
+
+        int ParseInt(string key, Dictionary<string, string> datum, int line, int defaultValue)
+        {
+            var intOk = int.TryParse(datum[key], out var parsedInt);
+            if (intOk) return parsedInt;
+
+            _mod.Monitor.Log(
+                $"Invalid {key} in the CSV at line {csvLine} in {csvPath}",
+                LogLevel.Warn
+            );
+            return defaultValue;
+        }
     }
-    
+
     // I want proper CSV loading.
     // > "The DLL cannot be loaded" if we use another lib ; am I building wrong?
     // using (var reader = new StreamReader(path))
@@ -390,47 +424,47 @@ public static class TimeLocked
     // }
 
     /// <summary>
-    /// Homemade CSV parser with a lot of drawbacks and issues.
-    /// But I could not manage to load a proper, external (nuget) CSV reader solution into this mod.
-    /// Also, JSON SUCKS HARD as a configuration format.  It was never meant to be read/written by humans.
+    ///     Homemade CSV parser with a lot of drawbacks and issues.
+    ///     But I could not manage to load a proper, external (nuget) CSV reader solution into this mod.
+    ///     Also, JSON SUCKS HARD as a configuration format.  It was never meant to be read/written by humans.
     /// </summary>
     /// <param name="filePath"></param>
     /// <param name="delimiter"></param>
     /// <returns></returns>
-    public static List<Dictionary<string, string>> ReadCsvFile(string filePath, string delimiter = ",")
+    private static List<Dictionary<string, string>> ReadCsvFile(string filePath, string delimiter = ",")
     {
         var data = new List<Dictionary<string, string>>();
-        
+
         if (!File.Exists(filePath)) return null;
-        
+
         using (var parser = new TextFieldParser(filePath))
         {
             parser.SetDelimiters(delimiter);
-        
+
             var wasHeadersParsed = false;
             var headers = new Dictionary<int, string>();
-        
+
             while (!parser.EndOfData)
             {
                 var rowFields = parser.ReadFields();
                 if (rowFields == null) continue;
-                
+
                 if (!wasHeadersParsed)
                 {
                     for (var i = 0; i < rowFields.Length; i++) headers[i] = rowFields[i];
                     wasHeadersParsed = true;
                     continue;
                 }
-                
+
                 var datum = new Dictionary<string, string>();
                 for (var i = 0; i < rowFields.Length; i++) datum[headers[i]] = rowFields[i];
                 data.Add(datum);
             }
         }
-        
+
         return data;
     }
-    
+
     // public static IEnumerable<T> ReadCsvFile<T>(string fileFullPath, string delimiter = ",") where T : new()
     // {
     //     if (!File.Exists(fileFullPath))
@@ -510,129 +544,6 @@ public static class TimeLocked
         return layer.PickTile(pixelPosition, Game1.viewport.Size);
     }
 
-    // public static bool CanUseTimeTotemRightNow()
-    // {
-    //     //
-    //     // Rule: Prevent wasteful consumption of time totems.
-    //     // Why: It's too easy to double tap by accident.
-    //     //
-    //     // …
-    //     // 
-    //     return !IsAlreadyAdvancingToNextDay()
-    //            && Context.IsPlayerFree
-    //            && Context.CanPlayerMove
-    //            && Game1.player.CurrentItem != null
-    //            && Game1.player.CurrentItem.ItemId == _timeTotemForwardId;
-    // }
-
-    // public static void DoUseTimeTotemRightNow()
-    // {
-    //     var actor = Game1.player;
-    //
-    //     AuthorizeAdvancingToNextDay();
-    //
-    //     // Consume a single totem
-    //     actor.reduceActiveItemByOne();
-    //
-    //     // Animate the totem use
-    //     var animationDuration = 3000;
-    //     Game1.screenGlow = false;
-    //     actor.currentLocation.playSound("thunder");
-    //     actor.canMove = false;
-    //     Game1.screenGlowOnce(Color.Chartreuse, false);
-    //     actor.faceDirection(2);
-    //     actor.FarmerSprite.animateOnce(new FarmerSprite.AnimationFrame[1]
-    //     {
-    //         new(
-    //             57,
-    //             animationDuration,
-    //             false,
-    //             false,
-    //             Farmer.canMoveNow,
-    //             true
-    //         )
-    //     });
-    //
-    //     var amountOfSeasonLoops = 3;
-    //     //var amountOfSmokePuffs = 128; // per season change
-    //
-    //     var initialSeasonIndex = Game1.seasonIndex;
-    //     for (var seasonIncr = 1; seasonIncr <= 4 * amountOfSeasonLoops; seasonIncr++)
-    //     {
-    //         var scopedSeasonIncr = seasonIncr;
-    //         DelayedAction.functionAfterDelay(() =>
-    //         {
-    //             Game1.season = (Season)((initialSeasonIndex + scopedSeasonIncr) % 4);
-    //             Game1.setGraphicsForSeason();
-    //
-    //             // for (var puffIndex = 0; puffIndex < amountOfSmokePuffs; puffIndex++)
-    //             // {
-    //             //     var puffPosition = GetRandom360degreeVector(scopedSeasonIncr * 96f);
-    //             //     Utility.addSmokePuff(Game1.currentLocation, Game1.player.Position + puffPosition);
-    //             // }
-    //         }, (int)Math.Floor(animationDuration * (1.0 / (4 * amountOfSeasonLoops + 1)) * seasonIncr));
-    //     }
-    //
-    //     // Utility.getDaysOfBooksellerThisSeason()
-    //
-    //     var totemanimsprite = new TemporaryAnimatedSprite(0,
-    //         9999f,
-    //         1,
-    //         999,
-    //         Game1.player.Position + new Vector2(0f, -96f),
-    //         false,
-    //         false,
-    //         false,
-    //         0f)
-    //     {
-    //         motion = new Vector2(0f, -7f),
-    //         acceleration = new Vector2(0f, 0.1f),
-    //         scale = 1f,
-    //         scaleChange = 0.0618f,
-    //         alpha = 1f,
-    //         alphaFade = 0.0075f,
-    //         shakeIntensity = 1f,
-    //         initialPosition = Game1.player.Position + new Vector2(0f, -96f),
-    //         xPeriodic = true,
-    //         xPeriodicLoopTime = 1000f,
-    //         xPeriodicRange = 4f,
-    //         layerDepth = 1f
-    //     };
-    //     totemanimsprite.CopyAppearanceFromItemId(_timeTotemForwardId);
-    //
-    //     Game1.Multiplayer.broadcastSprites(actor.currentLocation, totemanimsprite);
-    //
-    //     // ?
-    //     // Utility.sparkleWithinArea(
-    //     //     Utility.getRectangleCenteredAt(Game1.player.Position, 800), 256, Color.Magenta,
-    //     //     100, 0, "");
-    //
-    //     DelayedAction.playSoundAfterDelay("rainsound", animationDuration);
-    //     DelayedAction.functionAfterDelay(() => { Game1.screenGlowOnce(Color.Chartreuse, false, maxAlpha: 0.7f); },
-    //         animationDuration);
-    //
-    //     // Nope: this uses translation keys from Stardew's Translation Domain ?
-    //     // Game1.Multiplayer.broadcastGlobalMessage(
-    //     //     translationKey: "feedback-time-totem-usage",
-    //     //     onlyShowIfEmpty: false,
-    //     //     location: null
-    //     // );
-    //     // LocalizedContentManager
-    //     // Game1.Multiplayer.globalChatInfoMessage();
-    //     // _mod.Helper.Multiplayer.SendMessage();
-    //
-    //     //Utility.addSmokePuff();
-    //
-    //     Game1.chatBox.addInfoMessage(_helper.Translation.Get("feedback-time-totem-usage"));
-    //
-    //     // Game1.addHUDMessage(new HUDMessage(
-    //     //     _helper.Translation.Get("feedback-time-totem-usage"),
-    //     //     HUDMessage.achievement_type
-    //     // ));
-    //
-    //     //Game1.pauseThenMessage(2000, message);
-    // }
-
     // private static Vector2 GetRandom360degreeVector(float scale = 1.0f)
     // {
     //     var vector2 = Vector2.Transform(
@@ -676,14 +587,14 @@ public static class TimeLocked
     public static bool IsThereTimeTotemInWorldAlready()
     {
         // TODO: fix me
-        return !Utility.ForEachItem(item => item.ItemId != _timeTotemForwardId);
+        return !Utility.ForEachItem(item => item.ItemId != TimeTotemForwardId);
     }
 
-    public static bool IsAlreadyAdvancingToNextDay()
-    {
-        return false;
-        // return _shouldAdvanceToNextDay || !_config.EnableMod;
-    }
+    // public static bool IsAlreadyAdvancingToNextDay()
+    // {
+    //     //return false;
+    //     // return _shouldAdvanceToNextDay || !_config.EnableMod;
+    // }
 
     // public static void AuthorizeAdvancingToNextDay()
     // {
@@ -702,31 +613,27 @@ public static class TimeLocked
 
     public static void LoopDayPerhaps()
     {
-        if (!_config.EnableMod) return;
+        if (!_config.ModEnabled) return;
 
-        //_mod.Monitor.Log($"Day was {Utility.getDateString()}.", LogLevel.Debug);
+        //_mod.Monitor.Log($"Day was {Utility.getDateString()}.", LogLevel.Info);
 
         // Skip the very first night, when a brand new game launches, before the first day.
         if (Game1.dayOfMonth == 0) return;
 
-        //var anyTotemWasUsed = false;
         foreach (var totem in _totems)
         {
             if (!totem.WasUsed()) continue;
-
-            //anyTotemWasUsed = true;
             totem.ApplyEffect();
         }
 
         foreach (var totem in _totems) totem.ResetUsageCount();
-
-        //if (anyTotemWasUsed) return;
 
         // Well, then, let's loop this day like it's Groundhog day (almost).
         //_mod.Monitor.Log($"Repeating {Utility.getDateString()}.", LogLevel.Debug);
         Game1.dayOfMonth--;
     }
 
+    // ReSharper disable once MemberCanBePrivate.Global because we do want to expose it.
     public static void NormalizeDate(ref int day, ref int season, ref int year)
     {
         // In C#:  -7 % 4 == -3
@@ -748,14 +655,23 @@ public static class TimeLocked
         }
 
         // Feature: quickly go to year 2 by going backward the first day, then forward.
-        if (year < 1) year = 1;
+        if (year < 1) year = 1; // also doesn't let stardew explode on negative years
     }
 
-    public static void WarpInTime(int days)
+    /// <summary>
+    /// Relative warp in time, using offsets from current day.
+    /// Allows negative and arbitrary large values for each of its parameters.
+    /// Will not go back before the first day.  Instead, it will loop back from the winter of year 1.
+    /// It allows a quick 2-step warp to the second year, from day one, which is nice.
+    /// </summary>
+    /// <param name="days"></param>
+    /// <param name="seasons"></param>
+    /// <param name="years"></param>
+    public static void WarpInTime(int days = 0, int seasons = 0, int years = 0)
     {
         var day = Game1.dayOfMonth + days;
-        var season = Game1.seasonIndex;
-        var year = Game1.year;
+        var season = Game1.seasonIndex + seasons;
+        var year = Game1.year + years;
 
         NormalizeDate(ref day, ref season, ref year);
 
