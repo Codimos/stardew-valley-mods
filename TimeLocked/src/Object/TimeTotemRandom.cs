@@ -46,8 +46,6 @@ public class TimeTotemRandom : TimeTotem
                 if (++amountOfLoops > 100) break; // infinite loops prevention
             }
         }
-
-        Game1.setGraphicsForSeason();
     }
 
     private static string ComputeTodayHash()

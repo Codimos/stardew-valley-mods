@@ -298,6 +298,8 @@ public static class TimeLocked
         }
 
         foreach (var totem in _totems) totem.ResetUsageCount();
+        
+        Game1.setGraphicsForSeason();
 
         // Well, then, let's loop this day like it's Groundhog day (almost).
         //_mod.Monitor.Log($"Repeating {Utility.getDateString()}.", LogLevel.Debug);

@@ -61,7 +61,7 @@ public class GroundhogShop
             var data = asset.AsDictionary<string, ShopData>().Data;
 
             var packOfShopItems = GetGroundhogShopItems();
-
+            
             var shopItemsData = new List<ShopItemData>();
 
             // Configured shop items
@@ -130,10 +130,9 @@ public class GroundhogShop
             shopItem.RequestedItemId = csvDatum["RequestedItemId"];
             shopItem.RequestedItemQuantity = ParseInt("RequestedItemQuantity", csvDatum, csvLine, 1);
 
+            shopItems.Add(shopItem);
             csvLine++;
         }
-
-        shopItems.Add(shopItem);
 
         return shopItems;
 
