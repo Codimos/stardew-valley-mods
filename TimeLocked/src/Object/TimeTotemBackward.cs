@@ -1,5 +1,4 @@
 using StardewModdingAPI;
-using StardewValley;
 using StardewValley.GameData.Objects;
 
 namespace TimeLocked.Object;
@@ -18,7 +17,7 @@ public class TimeTotemBackward : TimeTotem
     {
         totem.DisplayName = helper.Translation.Get("time-totem-backward-name");
         totem.Description = helper.Translation.Get("time-totem-backward-description");
-        totem.SpriteIndex = 0; // TODO: set to 1
+        totem.SpriteIndex = 1;
 
         return totem;
     }

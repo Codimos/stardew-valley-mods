@@ -69,24 +69,24 @@ public static class TimeLocked
         _helper = helper;
         _mod = forMod;
         _config = _helper.ReadConfig<ModConfig>();
-        Random = new Random((int)(Game1.startingGameSeed != null ? Game1.startingGameSeed : 42));
 
         _groundhogShopId = $"{_mod.ModManifest.UniqueID}_GroundhogShop";
         _worldHasAnyTimeTotemStateQueryId = $"{_mod.ModManifest.UniqueID}_WORLD_HAS_ANY_TIME_TOTEM";
         
+        Random = new Random((int)(Game1.startingGameSeed != null ? Game1.startingGameSeed : 42));
         TimeTotemForwardId = $"{_mod.ModManifest.UniqueID}_TimeTotemForward";
         TimeTotemBackwardId = $"{_mod.ModManifest.UniqueID}_TimeTotemBackward";
         TimeTotemRandomId = $"{_mod.ModManifest.UniqueID}_TimeTotemRandom";
 
         _totems = new TimeTotem[]
         {
-            new TimeTotemBackward(_mod, _helper, TimeTotemBackwardId),
+            new TimeTotemRandom(_mod, _helper, TimeTotemRandomId),
             new TimeTotemForward(_mod, _helper, TimeTotemForwardId),
-            new TimeTotemRandom(_mod, _helper, TimeTotemRandomId)
+            new TimeTotemBackward(_mod, _helper, TimeTotemBackwardId),
         };
 
-        _helper.Events.Content.AssetRequested += Content_AssetRequested;
         _helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
+        _helper.Events.Content.AssetRequested += Content_AssetRequested;
     }
 
     private static bool WasInitialized()
@@ -151,7 +151,7 @@ public static class TimeLocked
         if (!e.NameWithoutLocale.IsEquivalentTo("Data/Shops")) return;
 
         // Let's keep an eye on possible multiple registrations (Name != NameWithoutLocale)
-        //_mod.Monitor.Log($"Injecting Groundhog Shop into {e.Name}", LogLevel.Debug);
+        //_mod.Monitor.Log($"Injecting Groundhog Shop into {e.Name}", LogLevel.Info);
 
         e.Edit(asset =>
         {
@@ -166,7 +166,7 @@ public static class TimeLocked
             foreach (var shopItem in packOfShopItems)
                 groundhogShopItems.Add(new ShopItemData
                 {
-                    Id = $"{_groundhogShopId}_{shopItemIndex++}_{shopItem.RequestedItemId}",
+                    Id = $"{_groundhogShopId}_Item_{shopItemIndex++:%03d}",
                     ItemId = "(O)" + TimeTotemForwardId,
                     // MaxItems = 1,
                     // MinStack = 0,
@@ -317,7 +317,7 @@ public static class TimeLocked
                 var prop = new PropertyValue($"OpenShop {_groundhogShopId}");
                 tile.Properties["Action"] = prop;
 
-                //_mod.Monitor.Log($"Added farmhouse shop tile: {prop}", LogLevel.Debug);
+                //_mod.Monitor.Log($"Added farmhouse shop tile: {prop}", LogLevel.Info);
             });
     }
 

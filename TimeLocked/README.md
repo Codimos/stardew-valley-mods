@@ -17,16 +17,20 @@ Find the groundhog in the backwoods, it will help you.
 
 ### Translations
 
-Edit the JSON files in the `i18n/` directory.
+Edit the `JSON` files in the `i18n/` directory.
+
+> Sorry about making you edit JSON, this bad choice for a format was made by SMAPI.
 
 ## Roadmap
 
 - [x] Get the Time Loop to work
+- [x] Create a Time Totem for going forward once
+- [x] Create a Time Totem for going backwards once
+- [x] Create a Time Totem for going somewhen else
 - [x] Create a Time Totem shop
 - [ ] Integrate the Time Totem shop
-- [x] Create a Time Totem for going forward once
-- [ ] Create a Time Totem for going backwards once
-- [ ] Create a Time Totem for going somewhen else
 - [ ] Animate the Time Totem use
-- [ ] Wizard sends a mail after the first day loop
-- [ ] Allow Farm Hands to use the Time Totem
+- [ ] Allow Farm Hands to use the Time Totems
+- [ ] Wizard sends a mail after the first day loop?
+- [ ] Configuration for epilepsy prevention
+- [ ] 
