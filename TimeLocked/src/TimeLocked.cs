@@ -1,39 +1,16 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
-using Microsoft.VisualBasic.FileIO;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
-using StardewModdingAPI.Utilities;
 using StardewValley;
-using StardewValley.GameData.Shops;
 using TimeLocked.Object;
+using TimeLocked.Shop;
 using xTile;
 using xTile.Dimensions;
 using xTile.ObjectModel;
 using xTile.Tiles;
 
 namespace TimeLocked;
-
-internal class TimeTotemShopItemsConfig
-{
-    public string SoldItemId { get; set; } = "(O)771"; // fiber
-    public int SoldItemQuantity { get; set; } = 1;
-
-    public string RequestedItemId { get; set; } = "(O)771"; // fiber
-    public int RequestedItemQuantity { get; set; } = 10;
-
-    /// <summary>
-    ///     Described in the SMAPI DSL of Conditions.
-    /// </summary>
-    /// <remarks>
-    ///     We DO NOT check this field for valid syntax.
-    ///     You can probably break this mod with an improper condition.
-    /// </remarks>
-    /// <example>DAY_OF_MONTH 5, SEASON spring</example>
-    public string Condition { get; set; } = "";
-}
 
 // Went with a static singleton pattern 'cause everyone else was doing it.
 // Still not sure why.  Perhaps easier mod interoperability ?
@@ -49,12 +26,12 @@ public static class TimeLocked
 
     private static IMod _mod;
     private static IModHelper _helper;
-    private static ModConfig _config;
-
-    // ReSharper disable thrice MemberCanBePrivate.Global because leave me alone
+    private static ModConfig _config; // ReSharper disable thrice MemberCanBePrivate.Global because leave me alone
     public static string TimeTotemForwardId { get; private set; }
     public static string TimeTotemBackwardId { get; private set; }
     public static string TimeTotemRandomId { get; private set; }
+
+    public static GroundhogShop GroundhogShop { get; private set; }
 
     /// <summary>
     ///     We use our own RNG in order to leave the game's RNG unaffected.
@@ -65,14 +42,14 @@ public static class TimeLocked
     public static void Initialize(IMod forMod, IModHelper helper)
     {
         if (WasInitialized()) return;
-        
+
         _helper = helper;
         _mod = forMod;
         _config = _helper.ReadConfig<ModConfig>();
 
         _groundhogShopId = $"{_mod.ModManifest.UniqueID}_GroundhogShop";
         _worldHasAnyTimeTotemStateQueryId = $"{_mod.ModManifest.UniqueID}_WORLD_HAS_ANY_TIME_TOTEM";
-        
+
         Random = new Random((int)(Game1.startingGameSeed != null ? Game1.startingGameSeed : 42));
         TimeTotemForwardId = $"{_mod.ModManifest.UniqueID}_TimeTotemForward";
         TimeTotemBackwardId = $"{_mod.ModManifest.UniqueID}_TimeTotemBackward";
@@ -82,8 +59,10 @@ public static class TimeLocked
         {
             new TimeTotemRandom(_mod, _helper, TimeTotemRandomId),
             new TimeTotemForward(_mod, _helper, TimeTotemForwardId),
-            new TimeTotemBackward(_mod, _helper, TimeTotemBackwardId),
+            new TimeTotemBackward(_mod, _helper, TimeTotemBackwardId)
         };
+
+        GroundhogShop = new GroundhogShop(_mod, _helper, _groundhogShopId);
 
         _helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
         _helper.Events.Content.AssetRequested += Content_AssetRequested;
@@ -93,11 +72,11 @@ public static class TimeLocked
     {
         return _config != null;
     }
-    
+
     private static void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
     {
         RegisterObjectSprites(e);
-        RegisterGroundhogShop(e);
+        //RegisterGroundhogShop(e);
         RegisterGroundhogShopTile(e);
     }
 
@@ -143,115 +122,7 @@ public static class TimeLocked
     }
 
     // TODO: move the Shop to its own class, like Totems
-    public static void RegisterGroundhogShop(AssetRequestedEventArgs e)
-    {
-        // NOTE: Stardew Valley requests Data/Objects only once, at the very beginning.
-        //_mod.Monitor.Log($"OnAssetRequested {e.NameWithoutLocale}", LogLevel.Info);
 
-        if (!e.NameWithoutLocale.IsEquivalentTo("Data/Shops")) return;
-
-        // Let's keep an eye on possible multiple registrations (Name != NameWithoutLocale)
-        //_mod.Monitor.Log($"Injecting Groundhog Shop into {e.Name}", LogLevel.Info);
-
-        e.Edit(asset =>
-        {
-            var data = asset.AsDictionary<string, ShopData>().Data;
-
-            var packOfShopItems = GetGroundhogShopItems();
-
-            var groundhogShopItems = new List<ShopItemData>();
-
-            // Configured shop items
-            var shopItemIndex = 1;
-            foreach (var shopItem in packOfShopItems)
-                groundhogShopItems.Add(new ShopItemData
-                {
-                    Id = $"{_groundhogShopId}_Item_{shopItemIndex++:%03d}",
-                    ItemId = "(O)" + TimeTotemForwardId,
-                    // MaxItems = 1,
-                    // MinStack = 0,
-                    // MaxStack = 0,
-                    // Quality = 0,
-                    // ObjectInternalName = null,
-                    // ObjectDisplayName = null,
-                    // ObjectColor = null,
-                    // ToolUpgradeLevel = 0,
-                    // IsRecipe = false,
-                    // StackModifiers = null,
-                    // StackModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                    // QualityModifiers = null,
-                    // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                    // ModData = null,
-                    // PerItemCondition = null,
-                    Condition = shopItem.Condition,
-                    // $"DAY_OF_MONTH {shopItem.Day}, SEASON {shopItem.Season}, !{WorldHasTimeTotemStateQueryId}",
-                    // ActionsOnPurchase = null,
-                    // CustomFields = null,
-                    TradeItemId = shopItem.RequestedItemId,
-                    TradeItemAmount = shopItem.RequestedItemQuantity,
-                    AvailableStock = 1,
-                    AvailableStockLimit = LimitedStockMode.Global
-                    // AvoidRepeat = false,
-                    // IgnoreShopPriceModifiers = false,
-                    // PriceModifiers = null,
-                    // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                });
-
-            // Extra, custom time shop items with special conditions (TODO: remove from here, put into CSV)
-            groundhogShopItems.Add(new ShopItemData
-            {
-                Id = $"{_groundhogShopId}_GreenRain",
-                ItemId = "(O)" + TimeTotemForwardId,
-                // RandomItemId = null,
-                MaxItems = 1,
-                // MinStack = 0,
-                // MaxStack = 0,
-                // Quality = 0,
-                // ObjectInternalName = null,
-                // ObjectDisplayName = null,
-                // ObjectColor = null,
-                // ToolUpgradeLevel = 0,
-                // IsRecipe = false,
-                // StackModifiers = null,
-                // StackModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                // QualityModifiers = null,
-                // QualityModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                // ModData = null,
-                // PerItemCondition = null,
-                Condition = "WEATHER Here GreenRain",
-                // ActionsOnPurchase = null,
-                // CustomFields = null,
-                TradeItemId = "(O)MossySeed",
-                TradeItemAmount = 12,
-                // Price = 0,
-                // ApplyProfitMargins = null,
-                AvailableStock = 1,
-                AvailableStockLimit = LimitedStockMode.Global
-                // AvoidRepeat = false,
-                // UseObjectDataPrice = false,
-                // IgnoreShopPriceModifiers = false,
-                // PriceModifiers = null,
-                // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                // AvailableStockModifiers = null,
-                // AvailableStockModifierMode = QuantityModifier.QuantityModifierMode.Stack
-            });
-
-            data[_groundhogShopId] = new ShopData
-            {
-                Items = groundhogShopItems
-                // StackSizeVisibility = null,
-                // OpenSound = null,
-                // PurchaseSound = null,
-                // PurchaseRepeatSound = null,
-                // PriceModifiers = null,
-                // PriceModifierMode = QuantityModifier.QuantityModifierMode.Stack,
-                // Owners = null,
-                // VisualTheme = null,
-                // SalableItemTags = null,
-                // CustomFields = null,
-            };
-        });
-    }
 
     public static void RegisterGroundhogShopTile(AssetRequestedEventArgs e)
     {
@@ -321,99 +192,6 @@ public static class TimeLocked
             });
     }
 
-    private static List<TimeTotemShopItemsConfig> GetGroundhogShopItems()
-    {
-        // TODO: put this data into an Asset to let other mods edit it
-
-        var csvPath = PathUtilities.NormalizePath(
-            _mod.Helper.DirectoryPath + "/" + "assets" + "/" + "groundhog_shop_items.csv"
-        );
-
-        var shopItems = new List<TimeTotemShopItemsConfig>();
-        var shopItem = new TimeTotemShopItemsConfig();
-
-        var csvData = ReadCsvFile(csvPath);
-        var csvLine = 2;
-
-        foreach (var csvDatum in csvData)
-        {
-            shopItem.Condition = csvDatum["Condition"];
-            shopItem.SoldItemId = csvDatum["SoldItemId"];
-            shopItem.SoldItemQuantity = ParseInt("SoldItemQuantity", csvDatum, csvLine, 1);
-            shopItem.RequestedItemId = csvDatum["RequestedItemId"];
-            shopItem.RequestedItemQuantity = ParseInt("RequestedItemQuantity", csvDatum, csvLine, 1);
-
-            csvLine++;
-        }
-
-        shopItems.Add(shopItem);
-
-        // using (var parser = new TextFieldParser(path))
-        // {
-        //     parser.TextFieldType = FieldType.Delimited;
-        //     parser.SetDelimiters(",");
-        //     var rowIndex = -1;
-        //     while (!parser.EndOfData)
-        //     {
-        //         rowIndex++;
-        //
-        //         var fields = parser.ReadFields();
-        //
-        //         if (rowIndex == 0)
-        //             continue; // skip the first row, it's headers
-        //
-        //         if (fields == null)
-        //             continue; // skip empty lines
-        //
-        //         var datum = new TimeTotemShopItemsConfig();
-        //         var fieldIndex = 0;
-        //         foreach (var field in fields)
-        //         {
-        //             // OH MY GOD WHY (I can't use a C# lib for CSV, and JSON is JuSt hOrrible Nonsense)
-        //             switch (fieldIndex)
-        //             {
-        //                 case 0:
-        //                     var quantity = 13;
-        //                     var quantityOk = int.TryParse(field, out quantity);
-        //                     datum.RequestedItemQuantity = quantity;
-        //                     // datum.Season = field;
-        //                     break;
-        //                 case 1:
-        //                     datum.RequestedItemId = field;
-        //                     // var day = 0;
-        //                     // var dayOk = int.TryParse(field, out day);
-        //                     // datum.Day = day;
-        //                     break;
-        //                 case 2:
-        //                     datum.Condition = field;
-        //                     break;
-        //                 case 3:
-        //                     break;
-        //             }
-        //
-        //             fieldIndex++;
-        //         }
-        //
-        //         //_mod.Monitor.Log($"CSV Row #{rowIndex}: {datum.Season} {datum.Day}  {datum.RequestedItemQuantity}  {datum.RequestedItemId}", LogLevel.Info);
-        //         shopItems.Add(datum);
-        //     }
-        // }
-
-        return shopItems;
-
-        int ParseInt(string key, Dictionary<string, string> datum, int line, int defaultValue)
-        {
-            var intOk = int.TryParse(datum[key], out var parsedInt);
-            if (intOk) return parsedInt;
-
-            _mod.Monitor.Log(
-                $"Invalid {key} in the CSV at line {csvLine} in {csvPath}",
-                LogLevel.Warn
-            );
-            return defaultValue;
-        }
-    }
-
     // I want proper CSV loading.
     // > "The DLL cannot be loaded" if we use another lib ; am I building wrong?
     // using (var reader = new StreamReader(path))
@@ -422,48 +200,6 @@ public static class TimeLocked
     //     var records = csv.GetRecords<TimeTotemShopDailyConfig>();
     //     _mod.Monitor.Log($"HAS READ CSV ({records.Count()} records)", LogLevel.Alert);
     // }
-
-    /// <summary>
-    ///     Homemade CSV parser with a lot of drawbacks and issues.
-    ///     But I could not manage to load a proper, external (nuget) CSV reader solution into this mod.
-    ///     Also, JSON SUCKS HARD as a configuration format.  It was never meant to be read/written by humans.
-    /// </summary>
-    /// <param name="filePath"></param>
-    /// <param name="delimiter"></param>
-    /// <returns></returns>
-    private static List<Dictionary<string, string>> ReadCsvFile(string filePath, string delimiter = ",")
-    {
-        var data = new List<Dictionary<string, string>>();
-
-        if (!File.Exists(filePath)) return null;
-
-        using (var parser = new TextFieldParser(filePath))
-        {
-            parser.SetDelimiters(delimiter);
-
-            var wasHeadersParsed = false;
-            var headers = new Dictionary<int, string>();
-
-            while (!parser.EndOfData)
-            {
-                var rowFields = parser.ReadFields();
-                if (rowFields == null) continue;
-
-                if (!wasHeadersParsed)
-                {
-                    for (var i = 0; i < rowFields.Length; i++) headers[i] = rowFields[i];
-                    wasHeadersParsed = true;
-                    continue;
-                }
-
-                var datum = new Dictionary<string, string>();
-                for (var i = 0; i < rowFields.Length; i++) datum[headers[i]] = rowFields[i];
-                data.Add(datum);
-            }
-        }
-
-        return data;
-    }
 
     /// <summary>Get a tile from the map.</summary>
     /// <param name="map">The map instance.</param>
@@ -594,10 +330,10 @@ public static class TimeLocked
     }
 
     /// <summary>
-    /// Relative warp in time, using offsets from current day.
-    /// Allows negative and arbitrary large values for each of its parameters.
-    /// Will not go back before the first day.  Instead, it will loop back from the winter of year 1.
-    /// It allows a quick 2-step warp to the second year, from day one, which is nice.
+    ///     Relative warp in time, using offsets from current day.
+    ///     Allows negative and arbitrary large values for each of its parameters.
+    ///     Will not go back before the first day.  Instead, it will loop back from the winter of year 1.
+    ///     It allows a quick 2-step warp to the second year, from day one, which is nice.
     /// </summary>
     /// <param name="days"></param>
     /// <param name="seasons"></param>
