@@ -15,16 +15,14 @@ public class TimeTotemBackward : TimeTotem
 
     protected override ObjectData ConfigureObjectData(ObjectData totem)
     {
-        totem.DisplayName = helper.Translation.Get("time-totem-backward-name");
-        totem.Description = helper.Translation.Get("time-totem-backward-description");
         totem.SpriteIndex = 1;
 
         return totem;
     }
 
-    protected override string GetFeedbackMessage()
+    protected override string GetTimeTotemIdentifier()
     {
-        return helper.Translation.Get("feedback-time-totem-backward-usage");
+        return "backward";
     }
 
     public override void ApplyEffect()

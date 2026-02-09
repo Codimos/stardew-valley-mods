@@ -16,16 +16,14 @@ public class TimeTotemRandom : TimeTotem
 
     protected override ObjectData ConfigureObjectData(ObjectData totem)
     {
-        totem.DisplayName = helper.Translation.Get("time-totem-random-name");
-        totem.Description = helper.Translation.Get("time-totem-random-description");
         totem.SpriteIndex = 2;
 
         return totem;
     }
 
-    protected override string GetFeedbackMessage()
+    protected override string GetTimeTotemIdentifier()
     {
-        return helper.Translation.Get("feedback-time-totem-random-usage");
+        return "random";
     }
 
     public override void ApplyEffect()
@@ -36,7 +34,7 @@ public class TimeTotemRandom : TimeTotem
 
         for (var i = 0; i < amountOfUsesThisCycle; i++)
         {
-            // Rule: avoid as best as we can having the next random day being today
+            // Rule: avoid having the next random day being today again
             var amountOfLoops = 0;
             while (ComputeTodayHash() == todayHash)
             {

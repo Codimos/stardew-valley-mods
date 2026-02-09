@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -7,6 +8,7 @@ using StardewValley.GameData.Objects;
 
 namespace TimeLocked.Object;
 
+[SuppressMessage("ReSharper", "MemberCanBePrivate.Global")]
 public abstract class TimeTotem
 {
     protected readonly IModHelper helper;
@@ -31,18 +33,8 @@ public abstract class TimeTotem
 
     protected void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
     {
-        if (!e.NameWithoutLocale.IsEquivalentTo("Data/Objects")) return;
-
-        e.Edit(asset =>
-        {
-            // Note: editing this Dictionary also edits the original `asset` object.
-            var data = asset.AsDictionary<string, ObjectData>().Data;
-
-            var timeTotem = MakeObjectDataForTotem();
-            timeTotem = ConfigureObjectData(timeTotem);
-
-            data[timeTotem.Name] = timeTotem;
-        });
+        RegisterAsObject(e);
+        RegisterMessages(e);
     }
 
     protected void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
@@ -62,11 +54,41 @@ public abstract class TimeTotem
         }
     }
 
+    protected void RegisterAsObject(AssetRequestedEventArgs e)
+    {
+        if (!e.NameWithoutLocale.IsEquivalentTo("Data/Objects")) return;
+
+        e.Edit(asset =>
+        {
+            // Note: editing this Dictionary also edits the original `asset` object.
+            var data = asset.AsDictionary<string, ObjectData>().Data;
+
+            var timeTotem = MakeObjectDataForTotem();
+            timeTotem = ConfigureObjectData(timeTotem);
+
+            data[timeTotem.Name] = timeTotem;
+        });
+    }
+
+    protected void RegisterMessages(AssetRequestedEventArgs e)
+    {
+        if (!e.NameWithoutLocale.IsEquivalentTo("Strings/UI")) return;
+
+        e.Edit(asset =>
+        {
+            var data = asset.AsDictionary<string, string>().Data;
+            // See StardewValley.Game1:1050 that determines usage of Strings/UI:Chat_XXXXX
+            data[$"Chat_{GetFeedbackMessageKey()}"] = GetFeedbackMessageValue();
+        });
+    }
+
     protected ObjectData MakeObjectDataForTotem()
     {
         return new ObjectData
         {
             Name = id,
+            DisplayName = helper.Translation.Get($"time-totem-{GetTimeTotemIdentifier()}-name"),
+            Description = helper.Translation.Get($"time-totem-{GetTimeTotemIdentifier()}-description"),
             Type = "Basic",
             CanBeGivenAsGift = false,
             CanBeTrashed = true,
@@ -78,7 +100,15 @@ public abstract class TimeTotem
         };
     }
 
+    // protected ObjectData PreConfigureObjectData(ObjectData totem)
+    // {
+    //     totem.DisplayName = helper.Translation.Get($"time-totem-{GetTimeTotemIdentifier()}-name");
+    //     totem.Description = helper.Translation.Get($"time-totem-{GetTimeTotemIdentifier()}-description");
+    //     return totem;
+    // }
+
     protected abstract ObjectData ConfigureObjectData(ObjectData totem);
+
 
     public abstract void ApplyEffect();
 
@@ -107,6 +137,7 @@ public abstract class TimeTotem
         MarkAsUsed();
         Consume();
         AnimateUsage();
+        SendUsageChatMessage();
     }
 
     protected bool CanUseTimeTotemRightNow()
@@ -132,12 +163,12 @@ public abstract class TimeTotem
         actor.FarmerSprite.animateOnce(new FarmerSprite.AnimationFrame[]
         {
             new(
-                frame: 57,
-                milliseconds: animationDuration,
-                secondaryArm: false,
-                flip: false,
-                frameBehavior: Farmer.canMoveNow,
-                behaviorAtEndOfFrame: true
+                57,
+                animationDuration,
+                false,
+                false,
+                Farmer.canMoveNow,
+                true
             )
         });
 
@@ -189,6 +220,8 @@ public abstract class TimeTotem
 
         Game1.Multiplayer.broadcastSprites(actor.currentLocation, animatedSprite);
 
+        //Game1.Multiplayer.globalChatInfoMessageEvenInSinglePlayer();
+
         // ?
         // Utility.sparkleWithinArea(
         //     Utility.getRectangleCenteredAt(Game1.player.Position, 800), 256, Color.Magenta,
@@ -200,16 +233,6 @@ public abstract class TimeTotem
             animationDuration
         );
 
-        // Nope: this uses translation keys from Stardew's Translation Domain ?
-        // Game1.Multiplayer.broadcastGlobalMessage(
-        //     translationKey: "feedback-time-totem-usage",
-        //     onlyShowIfEmpty: false,
-        //     location: null
-        // );
-
-        // TODO: fix for multiplayer
-        Game1.chatBox.addInfoMessage(GetFeedbackMessage());
-
         // Game1.addHUDMessage(new HUDMessage(
         //     _helper.Translation.Get("feedback-time-totem-usage"),
         //     HUDMessage.achievement_type
@@ -218,5 +241,47 @@ public abstract class TimeTotem
         //Game1.pauseThenMessage(2000, message);
     }
 
-    protected abstract string GetFeedbackMessage();
+    protected void SendUsageChatMessage()
+    {
+        Game1.Multiplayer.globalChatInfoMessageEvenInSinglePlayer(
+            GetFeedbackMessageKey(),
+            GetFeedbackMessageArgs()
+        );
+    }
+
+    /// <summary>
+    ///     Override this to provide an identifier that identifies this totem amongst others.
+    ///     A single word, lowercase.
+    /// </summary>
+    protected abstract string GetTimeTotemIdentifier();
+
+    /// <summary>
+    ///     Must be present as String/UI:Chat_XXXXX
+    ///     This class will handle adding it to that asset automatically.
+    /// </summary>
+    protected string GetFeedbackMessageKey()
+    {
+        return $"{mod.ModManifest.UniqueID}" +
+               $"_TimeTotem" +
+               $"_{Utility.capitalizeFirstLetter(GetTimeTotemIdentifier())}" +
+               $"_Usage" +
+               $"_Feedback";
+    }
+
+    /// <summary>
+    ///     The actual value of the feedback message.
+    ///     Do use the i18n utility inside if you override this.
+    /// </summary>
+    protected string GetFeedbackMessageValue()
+    {
+        return helper.Translation.Get($"feedback-time-totem-{GetTimeTotemIdentifier()}-usage");
+    }
+
+    /// <summary>
+    ///     Interpolation arguments for the message value associated with the key above.
+    /// </summary>
+    protected string[] GetFeedbackMessageArgs()
+    {
+        return Array.Empty<string>();
+    }
 }
