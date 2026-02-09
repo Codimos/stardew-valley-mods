@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
+using TimeLocked.Character;
 using TimeLocked.Object;
 using TimeLocked.Shop;
 using xTile;
@@ -21,7 +22,6 @@ public static class TimeLocked
 {
     private static TimeTotem[] _totems;
 
-    private static string _groundhogShopId;
     private static string _worldHasAnyTimeTotemStateQueryId;
 
     private static IMod _mod;
@@ -30,7 +30,9 @@ public static class TimeLocked
     public static string TimeTotemForwardId { get; private set; }
     public static string TimeTotemBackwardId { get; private set; }
     public static string TimeTotemRandomId { get; private set; }
+    public static string GroundhogShopId { get; private set; }
 
+    public static Groundhog Groundhog { get; private set; }
     public static GroundhogShop GroundhogShop { get; private set; }
 
     /// <summary>
@@ -47,7 +49,7 @@ public static class TimeLocked
         _mod = forMod;
         _config = _helper.ReadConfig<ModConfig>();
 
-        _groundhogShopId = $"{_mod.ModManifest.UniqueID}_GroundhogShop";
+        GroundhogShopId = $"{_mod.ModManifest.UniqueID}_GroundhogShop";
         _worldHasAnyTimeTotemStateQueryId = $"{_mod.ModManifest.UniqueID}_WORLD_HAS_ANY_TIME_TOTEM";
 
         Random = new Random((int)(Game1.startingGameSeed != null ? Game1.startingGameSeed : 42));
@@ -62,7 +64,8 @@ public static class TimeLocked
             new TimeTotemBackward(_mod, _helper, TimeTotemBackwardId)
         };
 
-        GroundhogShop = new GroundhogShop(_mod, _helper, _groundhogShopId);
+        //Groundhog = new Groundhog(_mod, _helper, "Phil");
+        GroundhogShop = new GroundhogShop(_mod, _helper, GroundhogShopId);
 
         _helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
         _helper.Events.Content.AssetRequested += Content_AssetRequested;
@@ -76,13 +79,17 @@ public static class TimeLocked
     private static void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
     {
         RegisterObjectSprites(e);
-        //RegisterGroundhogShop(e);
         RegisterGroundhogShopTile(e);
     }
 
     private static void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
     {
         RegisterWorldHasTimeTotemStateQuery();
+    }
+
+    public static bool IsEnabled()
+    {
+        return _config.ModEnabled;
     }
 
     public static void ToggleEnabled()
@@ -121,9 +128,6 @@ public static class TimeLocked
         );
     }
 
-    // TODO: move the Shop to its own class, like Totems
-
-
     public static void RegisterGroundhogShopTile(AssetRequestedEventArgs e)
     {
         // Handy dev dump of all maps
@@ -144,11 +148,11 @@ public static class TimeLocked
                 var tile = GetTile(map, "Back", 25, 8);
                 if (tile == null)
                 {
-                    _mod.Monitor.Log("Cannot find shop tile!", LogLevel.Warn);
+                    _mod.Monitor.Log("Cannot find backwoods shop tile!", LogLevel.Warn);
                     return;
                 }
 
-                var prop = new PropertyValue($"OpenShop {_groundhogShopId}");
+                var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
                 tile.Properties["Action"] = prop;
             });
 
@@ -166,7 +170,7 @@ public static class TimeLocked
                     return;
                 }
 
-                tile.Properties["Action"] = new PropertyValue($"OpenShop {_groundhogShopId}");
+                tile.Properties["Action"] = new PropertyValue($"OpenShop {GroundhogShopId}");
             });
 
         // Wall on the right of the entrance.
@@ -184,12 +188,31 @@ public static class TimeLocked
                     _mod.Monitor.Log("Cannot find shop's farmhouse tile!", LogLevel.Warn);
                     return;
                 }
-
-                var prop = new PropertyValue($"OpenShop {_groundhogShopId}");
+        
+                var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
                 tile.Properties["Action"] = prop;
-
+        
                 //_mod.Monitor.Log($"Added farmhouse shop tile: {prop}", LogLevel.Info);
             });
+        
+        // TEST HEDGEHOG
+        // if (e.Name.IsEquivalentTo("Maps/FarmHouse"))
+        //     e.Edit(asset =>
+        //     {
+        //         var map = asset.AsMap().Data;
+        //
+        //         var tile = GetTile(map, "Buildings", 7, 3);
+        //         if (tile == null)
+        //         {
+        //             _mod.Monitor.Log("Cannot find shop's farmhouse 2 tile!", LogLevel.Warn);
+        //             return;
+        //         }
+        //
+        //         var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
+        //         tile.Properties["Action"] = prop;
+        //
+        //         //_mod.Monitor.Log($"Added farmhouse shop tile: {prop}", LogLevel.Info);
+        //     });
     }
 
     // I want proper CSV loading.
@@ -225,66 +248,15 @@ public static class TimeLocked
     //     return vector2 * scale;
     // }
 
-    // public static bool CanInteractWithGroundhogRightNow()
-    // {
-    //     var clickedTile = _helper.Input.GetCursorPosition().GrabTile;
-    //
-    //     _mod.Monitor.Log($"Clicked on {clickedTile}", LogLevel.Info);
-    //
-    //     //check if there is a tile property on Buildings layer
-    //     //IPropertyCollection tileProperty = TileUtility.GetTileProperty(Game1.currentLocation, "Buildings", clickedTile);
-    //
-    //     return true;
-    // }
-
-    // public static bool CanOpenGroundhogShopRightNow()
-    // {
-    //     return !IsAlreadyAdvancingToNextDay()
-    //            && CanInteractWithGroundhogRightNow()
-    //            && Context.IsPlayerFree
-    //            && Context.CanPlayerMove
-    //            && Game1.player.CurrentItem == null;
-    // }
-
-    // public static void DoOpenGroundhogShopRightNow()
-    // {
-    //     // if (ShopManager.ItemShops.ContainsKey(shopName))
-    //     // {
-    //     //     this.Helper.Input.Suppress(e.Button);
-    //     //     ShopManager.ItemShops[shopName].DisplayShop();
-    //     // }
-    // }
-
     public static bool IsThereTimeTotemInWorldAlready()
     {
         // TODO: fix me
         return !Utility.ForEachItem(item => item.ItemId != TimeTotemForwardId);
     }
 
-    // public static bool IsAlreadyAdvancingToNextDay()
-    // {
-    //     //return false;
-    //     // return _shouldAdvanceToNextDay || !_config.EnableMod;
-    // }
-
-    // public static void AuthorizeAdvancingToNextDay()
-    // {
-    //     _shouldAdvanceToNextDay = true;
-    // }
-
-    // public static void DenyAdvancingToNextDay()
-    // {
-    //     _shouldAdvanceToNextDay = false;
-    // }
-
-    // public static bool ShouldAdvanceToNextDay()
-    // {
-    //     return _shouldAdvanceToNextDay;
-    // }
-
     public static void LoopDayPerhaps()
     {
-        if (!_config.ModEnabled) return;
+        if (!IsEnabled()) return;
 
         //_mod.Monitor.Log($"Day was {Utility.getDateString()}.", LogLevel.Info);
 
@@ -306,7 +278,13 @@ public static class TimeLocked
         Game1.dayOfMonth--;
     }
 
-    // ReSharper disable once MemberCanBePrivate.Global because we do want to expose it.
+    /// <summary>
+    /// Make sure the inout parameters are in their allowed/meaningful range.
+    /// Note: Going back before the first day loops back to winter year 1.
+    /// </summary>
+    /// <param name="day">Negative and/or arbitrary large values are allowed.</param>
+    /// <param name="season">Negative and/or arbitrary large values are allowed.</param>
+    /// <param name="year">Negative and/or arbitrary large values are allowed.</param>
     public static void NormalizeDate(ref int day, ref int season, ref int year)
     {
         // In C#:  -7 % 4 == -3
@@ -328,7 +306,7 @@ public static class TimeLocked
         }
 
         // Feature: quickly go to year 2 by going backward the first day, then forward.
-        if (year < 1) year = 1; // also doesn't let stardew explode on negative years
+        if (year < 1) year = 1; // also, don't let stardew explode on negative years
     }
 
     /// <summary>

@@ -28,9 +28,22 @@ Edit the `JSON` files in the `i18n/` directory.
 - [x] Create a Time Totem for going backwards once
 - [x] Create a Time Totem for going somewhen else
 - [x] Create a Time Totem shop
+- [ ] Configure the Time Totem shop
 - [ ] Integrate the Time Totem shop
 - [ ] Animate the Time Totem use
 - [ ] Allow Farm Hands to use the Time Totems
 - [ ] Wizard sends a mail after the first day loop?
 - [ ] Configuration for epilepsy prevention
-- [ ] 
+- [ ] …
+
+## Stuck ?
+
+Enter these in the SMAPI console: 
+
+    player_add (O)Bioth.TimeLocked_TimeTotemForward 999
+    player_add (O)Bioth.TimeLocked_TimeTotemBackward 999
+    player_add (O)Bioth.TimeLocked_TimeTotemRandom 999
+
+
+
+

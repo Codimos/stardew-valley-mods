@@ -10,11 +10,11 @@ namespace TimeLocked.Shop;
 
 internal class GroundhogShopItemsConfig
 {
-    public string SoldItemId { get; set; } = "(O)771"; // fiber
-    public int SoldItemQuantity { get; set; } = 1;
+    public string SoldItemId { get; init; } = "(O)771"; // fiber
+    public int SoldItemQuantity { get; init; } = 1;
 
-    public string RequestedItemId { get; set; } = "(O)771"; // fiber
-    public int RequestedItemQuantity { get; set; } = 10;
+    public string RequestedItemId { get; init; } = "(O)771"; // fiber
+    public int RequestedItemQuantity { get; init; } = 10;
 
     /// <summary>
     ///     Described in the SMAPI DSL of Conditions.
@@ -24,7 +24,7 @@ internal class GroundhogShopItemsConfig
     ///     You can probably break this mod with an improper condition.
     /// </remarks>
     /// <example>DAY_OF_MONTH 5, SEASON spring</example>
-    public string Condition { get; set; } = "";
+    public string Condition { get; init; } = "";
 }
 
 public class GroundhogShop
@@ -117,18 +117,20 @@ public class GroundhogShop
         );
 
         var shopItems = new List<GroundhogShopItemsConfig>();
-        var shopItem = new GroundhogShopItemsConfig();
 
         var csvData = ReadCsvFile(csvPath);
         var csvLine = 2;
 
         foreach (var csvDatum in csvData)
         {
-            shopItem.Condition = csvDatum["Condition"];
-            shopItem.SoldItemId = csvDatum["SoldItemId"];
-            shopItem.SoldItemQuantity = ParseInt("SoldItemQuantity", csvDatum, csvLine, 1);
-            shopItem.RequestedItemId = csvDatum["RequestedItemId"];
-            shopItem.RequestedItemQuantity = ParseInt("RequestedItemQuantity", csvDatum, csvLine, 1);
+            var shopItem = new GroundhogShopItemsConfig
+            {
+                Condition = csvDatum["Condition"],
+                SoldItemId = csvDatum["SoldItemId"],
+                SoldItemQuantity = ParseInt("SoldItemQuantity", csvDatum, csvLine, 1),
+                RequestedItemId = csvDatum["RequestedItemId"],
+                RequestedItemQuantity = ParseInt("RequestedItemQuantity", csvDatum, csvLine, 1)
+            };
 
             shopItems.Add(shopItem);
             csvLine++;
