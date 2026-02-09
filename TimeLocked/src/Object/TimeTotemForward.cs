@@ -28,6 +28,6 @@ public class TimeTotemForward : TimeTotem
 
     public override void ApplyEffect()
     {
-        TimeLocked.WarpInTime(Math.Max(0, amountOfUsesThisCycle));
+        TimeLocked.WarpInTime(Math.Max(0, AmountOfUsesThisCycle));
     }
 }

@@ -8,14 +8,25 @@ using StardewValley.GameData.Objects;
 
 namespace TimeLocked.Object;
 
+internal class MarkAsUsedNetworkMessage
+{
+    public const string Type = "MarkAsUsed";
+
+    public int ThatManyTimes { get; init; } = 1;
+    public string TotemId { get; init; } = "";
+}
+
 [SuppressMessage("ReSharper", "MemberCanBePrivate.Global")]
+[SuppressMessage("ReSharper", "MemberCanBeMadeStatic.Global")]
+[SuppressMessage("Performance", "CA1822:Mark members as static")]
 public abstract class TimeTotem
 {
+    public readonly string Id;
+    
     protected readonly IModHelper Helper;
-    protected readonly string Id;
     protected readonly IMod Mod;
 
-    protected int amountOfUsesThisCycle;
+    protected int AmountOfUsesThisCycle;
 
     protected TimeTotem(
         IMod mod,
@@ -23,18 +34,37 @@ public abstract class TimeTotem
         string id // unique id without the (O) qualifier, eg: "Bioth.TimeLocked_TimeTotem"
     )
     {
-        this.Mod = mod;
-        this.Helper = helper;
-        this.Id = id;
+        Mod = mod;
+        Helper = helper;
+        Id = id;
 
         helper.Events.Content.AssetRequested += Content_AssetRequested;
         helper.Events.Input.ButtonPressed += Input_ButtonPressed;
+        helper.Events.Multiplayer.ModMessageReceived += Multiplayer_ModMessageReceived;
     }
+
+    /// <summary>
+    ///     Override this to provide an identifier that identifies this totem amongst others of this mod.
+    ///     A single word, lowercase.  Without the mod's unique prefix.
+    /// </summary>
+    /// <example>forward</example>
+    protected abstract string GetTimeTotemIdentifier();
+
+    /// <summary>
+    ///     Customize the totem's object data in here, and return it.
+    /// </summary>
+    protected abstract ObjectData ConfigureObjectData(ObjectData totem);
+
+    /// <summary>
+    ///     Override to apply the effects of the totem.
+    ///     This is applied during the night, right before a new day.
+    /// </summary>
+    public abstract void ApplyEffect();
 
     protected void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
     {
         RegisterAsObject(e);
-        RegisterMessages(e);
+        RegisterStrings(e);
     }
 
     protected void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
@@ -54,6 +84,11 @@ public abstract class TimeTotem
         }
     }
 
+    protected void Multiplayer_ModMessageReceived(object sender, ModMessageReceivedEventArgs e)
+    {
+        HandleInternalModMessageReceived(e);
+    }
+
     protected void RegisterAsObject(AssetRequestedEventArgs e)
     {
         if (!e.NameWithoutLocale.IsEquivalentTo("Data/Objects")) return;
@@ -70,16 +105,37 @@ public abstract class TimeTotem
         });
     }
 
-    protected void RegisterMessages(AssetRequestedEventArgs e)
+    protected void RegisterStrings(AssetRequestedEventArgs e)
     {
+        // See StardewValley.Game1:1050 that determines usage of Strings/UI:Chat_XXXXX
         if (!e.NameWithoutLocale.IsEquivalentTo("Strings/UI")) return;
 
         e.Edit(asset =>
         {
             var data = asset.AsDictionary<string, string>().Data;
-            // See StardewValley.Game1:1050 that determines usage of Strings/UI:Chat_XXXXX
             data[$"Chat_{GetFeedbackMessageKey()}"] = GetFeedbackMessageValue();
         });
+    }
+
+    protected void HandleInternalModMessageReceived(ModMessageReceivedEventArgs e)
+    {
+        if (e.FromModID != Mod.ModManifest.UniqueID) return;
+        
+        switch (e.Type)
+        {
+            case MarkAsUsedNetworkMessage.Type:
+                var message = e.ReadAs<MarkAsUsedNetworkMessage>();
+                Mod.Monitor.Log($"Received a MarkAsUsedNetworkMessage ({message.ThatManyTimes})", LogLevel.Info);
+                var totem = TimeLocked.GetTotemById(message.TotemId);
+                if (totem != null)
+                    totem.MarkAsUsed(message.ThatManyTimes);
+                else
+                    Mod.Monitor.Log($"Cannot find totem by id `{message.TotemId}`.", LogLevel.Warn);
+                break;
+            default:
+                Mod.Monitor.Log($"Unknown mod message type `{e.Type}`. Skipping…", LogLevel.Error);
+                break;
+        }
     }
 
     protected ObjectData MakeObjectDataForTotem()
@@ -100,31 +156,35 @@ public abstract class TimeTotem
         };
     }
 
-    // protected ObjectData PreConfigureObjectData(ObjectData totem)
-    // {
-    //     totem.DisplayName = helper.Translation.Get($"time-totem-{GetTimeTotemIdentifier()}-name");
-    //     totem.Description = helper.Translation.Get($"time-totem-{GetTimeTotemIdentifier()}-description");
-    //     return totem;
-    // }
-
-    protected abstract ObjectData ConfigureObjectData(ObjectData totem);
-
-
-    public abstract void ApplyEffect();
-
     public bool WasUsed()
     {
-        return amountOfUsesThisCycle > 0;
+        return AmountOfUsesThisCycle > 0;
     }
 
     public void ResetUsageCount()
     {
-        amountOfUsesThisCycle = 0;
+        AmountOfUsesThisCycle = 0;
     }
 
-    protected void MarkAsUsed()
+    protected void MarkAsUsed(int thatManyTimes = 1)
     {
-        amountOfUsesThisCycle++;
+        AmountOfUsesThisCycle += thatManyTimes;
+    }
+
+    protected void SendMarkAsUsedToHost(int thatManyTimes = 1)
+    {
+        MarkAsUsedNetworkMessage message = new MarkAsUsedNetworkMessage
+        {
+            ThatManyTimes = thatManyTimes,
+            TotemId = Id,
+        };
+        
+        Helper.Multiplayer.SendMessage(
+            message,
+            messageType: MarkAsUsedNetworkMessage.Type,
+            modIDs: new[] { Mod.ModManifest.UniqueID },
+            playerIDs: new []{ Game1.MasterPlayer.UniqueMultiplayerID }
+        );
     }
 
     protected void Consume()
@@ -134,7 +194,10 @@ public abstract class TimeTotem
 
     protected void DoUseTimeTotemRightNow()
     {
-        MarkAsUsed();
+        if (Game1.IsMasterGame)
+            MarkAsUsed();
+        else
+            SendMarkAsUsedToHost();
         Consume();
         AnimateUsage();
         SendUsageChatMessage();
@@ -220,8 +283,6 @@ public abstract class TimeTotem
 
         Game1.Multiplayer.broadcastSprites(actor.currentLocation, animatedSprite);
 
-        //Game1.Multiplayer.globalChatInfoMessageEvenInSinglePlayer();
-
         // ?
         // Utility.sparkleWithinArea(
         //     Utility.getRectangleCenteredAt(Game1.player.Position, 800), 256, Color.Magenta,
@@ -232,13 +293,6 @@ public abstract class TimeTotem
             () => { Game1.screenGlowOnce(Color.Chartreuse, false, maxAlpha: 0.7f); },
             animationDuration
         );
-
-        // Game1.addHUDMessage(new HUDMessage(
-        //     _helper.Translation.Get("feedback-time-totem-usage"),
-        //     HUDMessage.achievement_type
-        // ));
-
-        //Game1.pauseThenMessage(2000, message);
     }
 
     protected void SendUsageChatMessage()
@@ -248,12 +302,6 @@ public abstract class TimeTotem
             GetFeedbackMessageArgs()
         );
     }
-
-    /// <summary>
-    ///     Override this to provide an identifier that identifies this totem amongst others.
-    ///     A single word, lowercase.
-    /// </summary>
-    protected abstract string GetTimeTotemIdentifier();
 
     /// <summary>
     ///     Must be present as String/UI:Chat_XXXXX

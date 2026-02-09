@@ -32,7 +32,7 @@ public class TimeTotemRandom : TimeTotem
 
         var todayHash = ComputeTodayHash();
 
-        for (var i = 0; i < amountOfUsesThisCycle; i++)
+        for (var i = 0; i < AmountOfUsesThisCycle; i++)
         {
             // Rule: avoid having the next random day being today again
             var amountOfLoops = 0;

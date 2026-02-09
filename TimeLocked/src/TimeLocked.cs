@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -20,8 +21,6 @@ namespace TimeLocked;
 // https://stardewvalleywiki.com/Modding:Index
 public static class TimeLocked
 {
-    private static TimeTotem[] _totems;
-
     private static string _worldHasAnyTimeTotemStateQueryId;
 
     private static IMod _mod;
@@ -30,6 +29,7 @@ public static class TimeLocked
     public static string TimeTotemForwardId { get; private set; }
     public static string TimeTotemBackwardId { get; private set; }
     public static string TimeTotemRandomId { get; private set; }
+    public static TimeTotem[] Totems { get; set; }
     public static string GroundhogShopId { get; private set; }
 
     public static Groundhog Groundhog { get; private set; }
@@ -57,7 +57,7 @@ public static class TimeLocked
         TimeTotemBackwardId = $"{_mod.ModManifest.UniqueID}_TimeTotemBackward";
         TimeTotemRandomId = $"{_mod.ModManifest.UniqueID}_TimeTotemRandom";
 
-        _totems = new TimeTotem[]
+        Totems = new TimeTotem[]
         {
             new TimeTotemRandom(_mod, _helper, TimeTotemRandomId),
             new TimeTotemForward(_mod, _helper, TimeTotemForwardId),
@@ -238,6 +238,11 @@ public static class TimeLocked
         return layer.PickTile(pixelPosition, Game1.viewport.Size);
     }
 
+    public static TimeTotem GetTotemById(string id)
+    {
+        return Totems.FirstOrDefault(totem => totem.Id == id);
+    }
+
     // private static Vector2 GetRandom360degreeVector(float scale = 1.0f)
     // {
     //     var vector2 = Vector2.Transform(
@@ -263,13 +268,13 @@ public static class TimeLocked
         // Skip the very first night, when a brand new game launches, before the first day.
         if (Game1.dayOfMonth == 0) return;
 
-        foreach (var totem in _totems)
+        foreach (var totem in Totems)
         {
             if (!totem.WasUsed()) continue;
             totem.ApplyEffect();
         }
 
-        foreach (var totem in _totems) totem.ResetUsageCount();
+        foreach (var totem in Totems) totem.ResetUsageCount();
         
         Game1.setGraphicsForSeason();
 

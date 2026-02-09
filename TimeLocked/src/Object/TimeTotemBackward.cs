@@ -27,6 +27,6 @@ public class TimeTotemBackward : TimeTotem
 
     public override void ApplyEffect()
     {
-        TimeLocked.WarpInTime(-amountOfUsesThisCycle);
+        TimeLocked.WarpInTime(-AmountOfUsesThisCycle);
     }
 }
