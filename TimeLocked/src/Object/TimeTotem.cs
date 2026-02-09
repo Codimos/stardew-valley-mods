@@ -11,9 +11,9 @@ namespace TimeLocked.Object;
 [SuppressMessage("ReSharper", "MemberCanBePrivate.Global")]
 public abstract class TimeTotem
 {
-    protected readonly IModHelper helper;
-    protected readonly string id;
-    protected readonly IMod mod;
+    protected readonly IModHelper Helper;
+    protected readonly string Id;
+    protected readonly IMod Mod;
 
     protected int amountOfUsesThisCycle;
 
@@ -23,9 +23,9 @@ public abstract class TimeTotem
         string id // unique id without the (O) qualifier, eg: "Bioth.TimeLocked_TimeTotem"
     )
     {
-        this.mod = mod;
-        this.helper = helper;
-        this.id = id;
+        this.Mod = mod;
+        this.Helper = helper;
+        this.Id = id;
 
         helper.Events.Content.AssetRequested += Content_AssetRequested;
         helper.Events.Input.ButtonPressed += Input_ButtonPressed;
@@ -49,7 +49,7 @@ public abstract class TimeTotem
             && CanUseTimeTotemRightNow()
         )
         {
-            helper.Input.Suppress(e.Button);
+            Helper.Input.Suppress(e.Button);
             DoUseTimeTotemRightNow();
         }
     }
@@ -86,16 +86,16 @@ public abstract class TimeTotem
     {
         return new ObjectData
         {
-            Name = id,
-            DisplayName = helper.Translation.Get($"time-totem-{GetTimeTotemIdentifier()}-name"),
-            Description = helper.Translation.Get($"time-totem-{GetTimeTotemIdentifier()}-description"),
+            Name = Id,
+            DisplayName = Helper.Translation.Get($"time-totem-{GetTimeTotemIdentifier()}-name"),
+            Description = Helper.Translation.Get($"time-totem-{GetTimeTotemIdentifier()}-description"),
             Type = "Basic",
             CanBeGivenAsGift = false,
             CanBeTrashed = true,
             ExcludeFromRandomSale = true,
             ExcludeFromFishingCollection = true,
             ExcludeFromShippingCollection = true,
-            Texture = $"Mods/{mod.ModManifest.UniqueID}/Objects/Texture",
+            Texture = $"Mods/{Mod.ModManifest.UniqueID}/Objects/Texture",
             SpriteIndex = 0
         };
     }
@@ -145,7 +145,7 @@ public abstract class TimeTotem
         return Context.IsPlayerFree
                && Context.CanPlayerMove
                && Game1.player.CurrentItem != null
-               && Game1.player.CurrentItem.ItemId == id;
+               && Game1.player.CurrentItem.ItemId == Id;
     }
 
     protected void AnimateUsage()
@@ -216,7 +216,7 @@ public abstract class TimeTotem
             xPeriodicRange = 4f,
             layerDepth = 1f
         };
-        animatedSprite.CopyAppearanceFromItemId(id);
+        animatedSprite.CopyAppearanceFromItemId(Id);
 
         Game1.Multiplayer.broadcastSprites(actor.currentLocation, animatedSprite);
 
@@ -261,7 +261,7 @@ public abstract class TimeTotem
     /// </summary>
     protected string GetFeedbackMessageKey()
     {
-        return $"{mod.ModManifest.UniqueID}" +
+        return $"{Mod.ModManifest.UniqueID}" +
                $"_TimeTotem" +
                $"_{Utility.capitalizeFirstLetter(GetTimeTotemIdentifier())}" +
                $"_Usage" +
@@ -274,7 +274,7 @@ public abstract class TimeTotem
     /// </summary>
     protected string GetFeedbackMessageValue()
     {
-        return helper.Translation.Get($"feedback-time-totem-{GetTimeTotemIdentifier()}-usage");
+        return Helper.Translation.Get($"feedback-time-totem-{GetTimeTotemIdentifier()}-usage");
     }
 
     /// <summary>
