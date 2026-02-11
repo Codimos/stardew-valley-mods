@@ -31,7 +31,7 @@ Edit the `JSON` files in the `i18n/` directory.
 - [ ] Configure the Time Totem shop
 - [ ] Integrate the Time Totem shop
 - [ ] Animate the Time Totem use
-- [ ] Allow Farm Hands to use the Time Totems
+- [x] Allow Farm Hands to use the Time Totems
 - [ ] Wizard sends a mail after the first day loop?
 - [ ] Configuration for epilepsy prevention
 - [ ] …

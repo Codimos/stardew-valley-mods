@@ -125,15 +125,14 @@ public abstract class TimeTotem
         {
             case MarkAsUsedNetworkMessage.Type:
                 var message = e.ReadAs<MarkAsUsedNetworkMessage>();
-                Mod.Monitor.Log($"Received a MarkAsUsedNetworkMessage ({message.ThatManyTimes})", LogLevel.Info);
-                var totem = TimeLocked.GetTotemById(message.TotemId);
-                if (totem != null)
-                    totem.MarkAsUsed(message.ThatManyTimes);
-                else
-                    Mod.Monitor.Log($"Cannot find totem by id `{message.TotemId}`.", LogLevel.Warn);
+                if (message.TotemId == Id)
+                {
+                    Mod.Monitor.Log($"Received a MarkAsUsedNetworkMessage ({message.ThatManyTimes}) for {message.TotemId}", LogLevel.Info);
+                    MarkAsUsed(message.ThatManyTimes);
+                }
                 break;
             default:
-                Mod.Monitor.Log($"Unknown mod message type `{e.Type}`. Skipping…", LogLevel.Error);
+                Mod.Monitor.Log($"Unknown mod message type `{e.Type}`. Skipping…", LogLevel.Warn);
                 break;
         }
     }
@@ -173,10 +172,10 @@ public abstract class TimeTotem
 
     protected void SendMarkAsUsedToHost(int thatManyTimes = 1)
     {
-        MarkAsUsedNetworkMessage message = new MarkAsUsedNetworkMessage
+        var message = new MarkAsUsedNetworkMessage
         {
-            ThatManyTimes = thatManyTimes,
             TotemId = Id,
+            ThatManyTimes = thatManyTimes,
         };
         
         Helper.Multiplayer.SendMessage(
@@ -247,14 +246,17 @@ public abstract class TimeTotem
                 Game1.season = (Season)((initialSeasonIndex + scopedSeasonIncr) % 4);
                 Game1.setGraphicsForSeason();
 
+                // meh
                 // for (var puffIndex = 0; puffIndex < amountOfSmokePuffs; puffIndex++)
                 // {
                 //     var puffPosition = GetRandom360degreeVector(scopedSeasonIncr * 96f);
                 //     Utility.addSmokePuff(Game1.currentLocation, Game1.player.Position + puffPosition);
                 // }
-            }, (int)Math.Floor(animationDuration * (1.0f / (4.0f * amountOfSeasonLoops + 1.0f)) * seasonIncr));
+                
+            }, (int)Math.Floor(animationDuration * (1.0f / (4.0f * amountOfSeasonLoops + 2.0f)) * seasonIncr));
         }
 
+        // This looks wrong , twas copied from weather totems mod
         var animatedSprite = new TemporaryAnimatedSprite(
             0,
             9999f,
@@ -273,7 +275,7 @@ public abstract class TimeTotem
             alpha = 1f,
             alphaFade = 0.0075f,
             shakeIntensity = 1f,
-            initialPosition = Game1.player.Position + new Vector2(0f, -96f),
+            //initialPosition = Game1.player.Position + new Vector2(0f, -96f),
             xPeriodic = true,
             xPeriodicLoopTime = 1000f,
             xPeriodicRange = 4f,

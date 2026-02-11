@@ -263,6 +263,8 @@ public static class TimeLocked
     {
         if (!IsEnabled()) return;
 
+        if (!Game1.IsMasterGame) return;
+
         //_mod.Monitor.Log($"Day was {Utility.getDateString()}.", LogLevel.Info);
 
         // Skip the very first night, when a brand new game launches, before the first day.
@@ -277,8 +279,9 @@ public static class TimeLocked
         foreach (var totem in Totems) totem.ResetUsageCount();
         
         Game1.setGraphicsForSeason();
-
+        
         // Well, then, let's loop this day like it's Groundhog day (almost).
+        // Note: the parent implementation of _newDay will start by incrementing this value.
         //_mod.Monitor.Log($"Repeating {Utility.getDateString()}.", LogLevel.Debug);
         Game1.dayOfMonth--;
     }
