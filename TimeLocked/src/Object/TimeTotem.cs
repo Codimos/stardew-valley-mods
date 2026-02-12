@@ -101,7 +101,7 @@ public abstract class TimeTotem
 
         e.Edit(asset =>
         {
-            // Note: editing this Dictionary also edits the original `asset` object.
+            // Note: editing this Dictionary's Data also edits the original `asset` object.
             var data = asset.AsDictionary<string, ObjectData>().Data;
 
             var timeTotem = MakeObjectDataForTotem();
@@ -132,15 +132,7 @@ public abstract class TimeTotem
         {
             case MarkAsUsedNetworkMessage.Type:
                 var message = e.ReadAs<MarkAsUsedNetworkMessage>();
-                if (message.TotemId == Id)
-                {
-                    Mod.Monitor.Log(
-                        $"Received a MarkAsUsedNetworkMessage ({message.ThatManyTimes}) for {message.TotemId}",
-                        LogLevel.Info
-                    );
-                    MarkAsUsed(message.ThatManyTimes);
-                }
-
+                HandleMarkAsUsedNetworkMessage(message);
                 break;
             default:
                 Mod.Monitor.Log($"Unknown mod message type `{e.Type}`. Skipping…", LogLevel.Warn);
@@ -196,6 +188,20 @@ public abstract class TimeTotem
             new[] { Game1.MasterPlayer.UniqueMultiplayerID }
         );
     }
+
+    private void HandleMarkAsUsedNetworkMessage(MarkAsUsedNetworkMessage message)
+    {
+        if (message.TotemId != Id) return;
+        
+        Mod.Monitor.Log(
+            $"Received a MarkAsUsedNetworkMessage ({message.ThatManyTimes}) for {message.TotemId}",
+            LogLevel.Info
+        );
+        
+        MarkAsUsed(message.ThatManyTimes);
+    }
+    
+    
 
     protected void Consume(int amount = 1)
     {
