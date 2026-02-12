@@ -20,7 +20,7 @@ public class TimeTotemBackward : TimeTotem
         return totem;
     }
 
-    protected override string GetTimeTotemIdentifier()
+    protected override string GetTimeTotemSlug()
     {
         return "backward";
     }

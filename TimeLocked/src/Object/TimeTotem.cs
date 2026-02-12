@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
@@ -12,8 +13,8 @@ internal class MarkAsUsedNetworkMessage
 {
     public const string Type = "MarkAsUsed";
 
-    public int ThatManyTimes { get; init; } = 1;
     public string TotemId { get; init; } = "";
+    public int ThatManyTimes { get; init; } = 1;
 }
 
 [SuppressMessage("ReSharper", "MemberCanBePrivate.Global")]
@@ -21,12 +22,16 @@ internal class MarkAsUsedNetworkMessage
 [SuppressMessage("Performance", "CA1822:Mark members as static")]
 public abstract class TimeTotem
 {
-    public readonly string Id;
-    
     protected readonly IModHelper Helper;
+    public readonly string Id;
     protected readonly IMod Mod;
 
     protected int AmountOfUsesThisCycle;
+
+    /// <summary>
+    ///     Has to be a class property, since it is set in TryToUseTimeTotem and used in AfterUsageDialogueChoice.
+    /// </summary>
+    protected List<Response> UsageChoices;
 
     protected TimeTotem(
         IMod mod,
@@ -48,7 +53,7 @@ public abstract class TimeTotem
     ///     A single word, lowercase.  Without the mod's unique prefix.
     /// </summary>
     /// <example>forward</example>
-    protected abstract string GetTimeTotemIdentifier();
+    protected abstract string GetTimeTotemSlug();
 
     /// <summary>
     ///     Customize the totem's object data in here, and return it.
@@ -73,6 +78,7 @@ public abstract class TimeTotem
         if (
             e.Button.IsActionButton()
             && !e.IsSuppressed()
+            //&& !Helper.Input.IsSuppressed(e.Button) // try me perhaps?
             && !Game1.isActionAtCurrentCursorTile
             && !Game1.isInspectionAtCurrentCursorTile
             && !Game1.isSpeechAtCurrentCursorTile
@@ -80,7 +86,7 @@ public abstract class TimeTotem
         )
         {
             Helper.Input.Suppress(e.Button);
-            DoUseTimeTotemRightNow();
+            TryToUseTimeTotem();
         }
     }
 
@@ -113,23 +119,28 @@ public abstract class TimeTotem
         e.Edit(asset =>
         {
             var data = asset.AsDictionary<string, string>().Data;
-            data[$"Chat_{GetFeedbackMessageKey()}"] = GetFeedbackMessageValue();
+            data[$"Chat_{GetSingleUsageFeedbackMessageKey()}"] = GetSingleUsageFeedbackMessageValue();
+            data[$"Chat_{GetMultipleUsageFeedbackMessageKey()}"] = GetMultipleUsageFeedbackMessageValue();
         });
     }
 
     protected void HandleInternalModMessageReceived(ModMessageReceivedEventArgs e)
     {
         if (e.FromModID != Mod.ModManifest.UniqueID) return;
-        
+
         switch (e.Type)
         {
             case MarkAsUsedNetworkMessage.Type:
                 var message = e.ReadAs<MarkAsUsedNetworkMessage>();
                 if (message.TotemId == Id)
                 {
-                    Mod.Monitor.Log($"Received a MarkAsUsedNetworkMessage ({message.ThatManyTimes}) for {message.TotemId}", LogLevel.Info);
+                    Mod.Monitor.Log(
+                        $"Received a MarkAsUsedNetworkMessage ({message.ThatManyTimes}) for {message.TotemId}",
+                        LogLevel.Info
+                    );
                     MarkAsUsed(message.ThatManyTimes);
                 }
+
                 break;
             default:
                 Mod.Monitor.Log($"Unknown mod message type `{e.Type}`. Skipping…", LogLevel.Warn);
@@ -142,8 +153,8 @@ public abstract class TimeTotem
         return new ObjectData
         {
             Name = Id,
-            DisplayName = Helper.Translation.Get($"time-totem-{GetTimeTotemIdentifier()}-name"),
-            Description = Helper.Translation.Get($"time-totem-{GetTimeTotemIdentifier()}-description"),
+            DisplayName = Helper.Translation.Get($"time-totem-{GetTimeTotemSlug()}-name"),
+            Description = Helper.Translation.Get($"time-totem-{GetTimeTotemSlug()}-description"),
             Type = "Basic",
             CanBeGivenAsGift = false,
             CanBeTrashed = true,
@@ -175,31 +186,100 @@ public abstract class TimeTotem
         var message = new MarkAsUsedNetworkMessage
         {
             TotemId = Id,
-            ThatManyTimes = thatManyTimes,
+            ThatManyTimes = thatManyTimes
         };
-        
+
         Helper.Multiplayer.SendMessage(
             message,
-            messageType: MarkAsUsedNetworkMessage.Type,
-            modIDs: new[] { Mod.ModManifest.UniqueID },
-            playerIDs: new []{ Game1.MasterPlayer.UniqueMultiplayerID }
+            MarkAsUsedNetworkMessage.Type,
+            new[] { Mod.ModManifest.UniqueID },
+            new[] { Game1.MasterPlayer.UniqueMultiplayerID }
         );
     }
 
-    protected void Consume()
+    protected void Consume(int amount = 1)
     {
-        Game1.player.reduceActiveItemByOne();
+        // TODO: optimize this maybe?
+        for (var i = 0; i < amount; i++) Game1.player.reduceActiveItemByOne();
     }
 
-    protected void DoUseTimeTotemRightNow()
+    protected void TryToUseTimeTotem()
+    {
+        if (Game1.player.CurrentItem == null) return;
+
+        UsageChoices = new List<Response>();
+
+        // Depending on how many you currently hold you get different choices
+        if (Game1.player.CurrentItem.Stack > 1)
+        {
+            UsageChoices.Add(new Response(
+                UsageChoice.One.ToString(),
+                Helper.Translation.Get("time-totem-usage-choice-one")
+            ));
+            UsageChoices.Add(new Response(
+                UsageChoice.All.ToString(),
+                Helper.Translation.Get("time-totem-usage-choice-all")
+            ));
+        }
+        else
+        {
+            UsageChoices.Add(new Response(
+                UsageChoice.One.ToString(),
+                Helper.Translation.Get("time-totem-usage-choice-yes")
+            ));
+        }
+
+        // But you always get the choice to cancel
+        UsageChoices.Add(new Response(
+            UsageChoice.Cancel.ToString(),
+            Helper.Translation.Get("time-totem-usage-choice-cancel")
+        ));
+
+        // Pop the question on the farmer's screen.
+        // When the farmer has picked a choice, it sends that information to the callback in the third parameter.
+        Game1.currentLocation.createQuestionDialogue(
+            Helper.Translation.Get("time-totem-usage-question"),
+            UsageChoices.ToArray(),
+            AfterUsageDialogueChoice
+        );
+    }
+
+    /// <summary>
+    ///     Since this is a GameLocation.afterQuestionBehavior (a callback),
+    ///     it has to be public and we don't get to choose its signature.
+    ///     Hence the use of the property UsageChoices.
+    /// </summary>
+    public void AfterUsageDialogueChoice(Farmer who, string dialogueId)
+    {
+        Mod.Monitor.Log($"Farmer {who} chose option {dialogueId}.", LogLevel.Info);
+
+        var dialogueChoice = (UsageChoice)int.Parse(dialogueId);
+        switch (dialogueChoice)
+        {
+            case UsageChoice.One:
+                DoUseTimeTotemRightNow();
+                break;
+            case UsageChoice.All:
+                DoUseTimeTotemRightNow(Game1.player.CurrentItem.Stack);
+                break;
+            case UsageChoice.Cancel:
+                // Nothing is cool.
+                break;
+            default:
+                Mod.Monitor.Log("Unrecognized totem usage dialogue choice.", LogLevel.Error);
+                break;
+        }
+    }
+
+    protected void DoUseTimeTotemRightNow(int amount = 1)
     {
         if (Game1.IsMasterGame)
-            MarkAsUsed();
+            MarkAsUsed(amount);
         else
-            SendMarkAsUsedToHost();
-        Consume();
+            SendMarkAsUsedToHost(amount);
+        Consume(amount);
         AnimateUsage();
-        SendUsageChatMessage();
+        SendUsageChatMessage(amount);
     }
 
     protected bool CanUseTimeTotemRightNow()
@@ -252,7 +332,6 @@ public abstract class TimeTotem
                 //     var puffPosition = GetRandom360degreeVector(scopedSeasonIncr * 96f);
                 //     Utility.addSmokePuff(Game1.currentLocation, Game1.player.Position + puffPosition);
                 // }
-                
             }, (int)Math.Floor(animationDuration * (1.0f / (4.0f * amountOfSeasonLoops + 2.0f)) * seasonIncr));
         }
 
@@ -297,23 +376,44 @@ public abstract class TimeTotem
         );
     }
 
-    protected void SendUsageChatMessage()
+    protected void SendUsageChatMessage(int amount = 1)
     {
-        Game1.Multiplayer.globalChatInfoMessageEvenInSinglePlayer(
-            GetFeedbackMessageKey(),
-            GetFeedbackMessageArgs()
-        );
+        if (amount > 1)
+            Game1.Multiplayer.globalChatInfoMessageEvenInSinglePlayer(
+                GetMultipleUsageFeedbackMessageKey(),
+                GetMultipleUsageFeedbackMessageArgs(amount)
+            );
+        else
+            Game1.Multiplayer.globalChatInfoMessageEvenInSinglePlayer(
+                GetSingleUsageFeedbackMessageKey(),
+                GetSingleUsageFeedbackMessageArgs()
+            );
     }
 
     /// <summary>
     ///     Must be present as String/UI:Chat_XXXXX
     ///     This class will handle adding it to that asset automatically.
     /// </summary>
-    protected string GetFeedbackMessageKey()
+    protected string GetSingleUsageFeedbackMessageKey()
     {
         return $"{Mod.ModManifest.UniqueID}" +
                $"_TimeTotem" +
-               $"_{Utility.capitalizeFirstLetter(GetTimeTotemIdentifier())}" +
+               $"_{Utility.capitalizeFirstLetter(GetTimeTotemSlug())}" +
+               $"_Single" +
+               $"_Usage" +
+               $"_Feedback";
+    }
+
+    /// <summary>
+    ///     Must be present as String/UI:Chat_XXXXX
+    ///     This class will handle adding it to that asset automatically.
+    /// </summary>
+    protected string GetMultipleUsageFeedbackMessageKey()
+    {
+        return $"{Mod.ModManifest.UniqueID}" +
+               $"_TimeTotem" +
+               $"_{Utility.capitalizeFirstLetter(GetTimeTotemSlug())}" +
+               $"_Multiple" +
                $"_Usage" +
                $"_Feedback";
     }
@@ -322,16 +422,51 @@ public abstract class TimeTotem
     ///     The actual value of the feedback message.
     ///     Do use the i18n utility inside if you override this.
     /// </summary>
-    protected string GetFeedbackMessageValue()
+    protected string GetSingleUsageFeedbackMessageValue()
     {
-        return Helper.Translation.Get($"feedback-time-totem-{GetTimeTotemIdentifier()}-usage");
+        return Helper.Translation.Get($"feedback-time-totem-{GetTimeTotemSlug()}-single-usage");
+    }
+
+    /// <summary>
+    ///     The actual value of the feedback message.
+    ///     Do use the i18n utility inside if you override this.
+    /// </summary>
+    protected string GetMultipleUsageFeedbackMessageValue()
+    {
+        return Helper.Translation.Get($"feedback-time-totem-{GetTimeTotemSlug()}-multiple-usage");
     }
 
     /// <summary>
     ///     Interpolation arguments for the message value associated with the key above.
     /// </summary>
-    protected string[] GetFeedbackMessageArgs()
+    protected string[] GetSingleUsageFeedbackMessageArgs()
     {
         return Array.Empty<string>();
+    }
+
+    /// <summary>
+    ///     Interpolation arguments for the message value associated with the key above.
+    /// </summary>
+    protected string[] GetMultipleUsageFeedbackMessageArgs(int amount = 1)
+    {
+        return new[]
+        {
+            amount.ToString()
+        };
+    }
+
+    /// <summary>
+    ///     Enumerate the various choices a farmer is prompted with when using a totem,
+    ///     if the farmer currently holds a stack of totems in their hand.
+    /// </summary>
+    /// <remarks>
+    ///     Using enums with string values is way too complicated in C#, so we just use ToString().
+    ///     It's not the best performance-wise, but this is used only once every time a farmer tries to use a totem.
+    /// </remarks>
+    protected enum UsageChoice
+    {
+        One,
+        All,
+        Cancel
     }
 }

@@ -26,6 +26,7 @@ public static class TimeLocked
     private static IMod _mod;
     private static IModHelper _helper;
     private static ModConfig _config; // ReSharper disable thrice MemberCanBePrivate.Global because leave me alone
+
     public static string TimeTotemForwardId { get; private set; }
     public static string TimeTotemBackwardId { get; private set; }
     public static string TimeTotemRandomId { get; private set; }
@@ -41,22 +42,23 @@ public static class TimeLocked
     /// </summary>
     public static Random Random { get; private set; }
 
-    public static void Initialize(IMod forMod, IModHelper helper)
+    public static void Initialize(IMod mod, IModHelper helper)
     {
         if (WasInitialized()) return;
 
         _helper = helper;
-        _mod = forMod;
+        _mod = mod;
         _config = _helper.ReadConfig<ModConfig>();
 
-        GroundhogShopId = $"{_mod.ModManifest.UniqueID}_GroundhogShop";
-        _worldHasAnyTimeTotemStateQueryId = $"{_mod.ModManifest.UniqueID}_WORLD_HAS_ANY_TIME_TOTEM";
-
         Random = new Random((int)(Game1.startingGameSeed != null ? Game1.startingGameSeed : 42));
+
         TimeTotemForwardId = $"{_mod.ModManifest.UniqueID}_TimeTotemForward";
         TimeTotemBackwardId = $"{_mod.ModManifest.UniqueID}_TimeTotemBackward";
         TimeTotemRandomId = $"{_mod.ModManifest.UniqueID}_TimeTotemRandom";
+        GroundhogShopId = $"{_mod.ModManifest.UniqueID}_GroundhogShop";
+        _worldHasAnyTimeTotemStateQueryId = $"{_mod.ModManifest.UniqueID}_WORLD_HAS_ANY_TIME_TOTEM";
 
+        // Those are not Object instances, more like mod addons, each adding a new Object type to the game.
         Totems = new TimeTotem[]
         {
             new TimeTotemRandom(_mod, _helper, TimeTotemRandomId),
@@ -64,6 +66,7 @@ public static class TimeLocked
             new TimeTotemBackward(_mod, _helper, TimeTotemBackwardId)
         };
 
+        // WiP: Cannot manage to make the NPC open the Shop
         //Groundhog = new Groundhog(_mod, _helper, "Phil");
         GroundhogShop = new GroundhogShop(_mod, _helper, GroundhogShopId);
 

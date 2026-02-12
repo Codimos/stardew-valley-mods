@@ -21,7 +21,7 @@ public class TimeTotemForward : TimeTotem
         return totem;
     }
 
-    protected override string GetTimeTotemIdentifier()
+    protected override string GetTimeTotemSlug()
     {
         return "forward";
     }
