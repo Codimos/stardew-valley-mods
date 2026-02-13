@@ -8,8 +8,5 @@ public class ModConfig
     
     public bool ShowOnOffMessage { get; set; } = true;
     
-    // TODO: remove
-    //public bool ChaoticTime { get; set; } = true;
-    
     public SButton ToggleModKey { get; set; } = SButton.Pause;
 }

@@ -192,16 +192,15 @@ public abstract class TimeTotem
     private void HandleMarkAsUsedNetworkMessage(MarkAsUsedNetworkMessage message)
     {
         if (message.TotemId != Id) return;
-        
+
         Mod.Monitor.Log(
             $"Received a MarkAsUsedNetworkMessage ({message.ThatManyTimes}) for {message.TotemId}",
             LogLevel.Info
         );
-        
+
         MarkAsUsed(message.ThatManyTimes);
     }
-    
-    
+
 
     protected void Consume(int amount = 1)
     {
@@ -213,24 +212,26 @@ public abstract class TimeTotem
     {
         if (Game1.player.CurrentItem == null) return;
 
+        var stackSize = Game1.player.CurrentItem.Stack; 
+
         UsageChoices = new List<Response>();
 
         // Depending on how many you currently hold you get different choices
-        if (Game1.player.CurrentItem.Stack > 1)
+        if (stackSize > 1)
         {
             UsageChoices.Add(new Response(
-                UsageChoice.One.ToString(),
+                UsageChoice.Yes.ToString(),
                 Helper.Translation.Get("time-totem-usage-choice-one")
             ));
             UsageChoices.Add(new Response(
                 UsageChoice.All.ToString(),
-                Helper.Translation.Get("time-totem-usage-choice-all")
+                Helper.Translation.Get("time-totem-usage-choice-all", new { amount = stackSize })
             ));
         }
         else
         {
             UsageChoices.Add(new Response(
-                UsageChoice.One.ToString(),
+                UsageChoice.Yes.ToString(),
                 Helper.Translation.Get("time-totem-usage-choice-yes")
             ));
         }
@@ -255,14 +256,20 @@ public abstract class TimeTotem
     ///     it has to be public and we don't get to choose its signature.
     ///     Hence the use of the property UsageChoices.
     /// </summary>
-    public void AfterUsageDialogueChoice(Farmer who, string dialogueId)
+    public void AfterUsageDialogueChoice(Farmer who, string dialogueResponseKey)
     {
-        Mod.Monitor.Log($"Farmer {who} chose option {dialogueId}.", LogLevel.Info);
+        //Mod.Monitor.Log($"Farmer {who} chose option {dialogueResponseKey}.", LogLevel.Info);
 
-        var dialogueChoice = (UsageChoice)int.Parse(dialogueId);
+        var parsed = Enum.TryParse(dialogueResponseKey, out UsageChoice dialogueChoice);
+        if (!parsed)
+        {
+            Mod.Monitor.Log("Cannot parse usage choice for totem.", LogLevel.Error);
+            return;
+        }
+
         switch (dialogueChoice)
         {
-            case UsageChoice.One:
+            case UsageChoice.Yes:
                 DoUseTimeTotemRightNow();
                 break;
             case UsageChoice.All:
@@ -471,8 +478,10 @@ public abstract class TimeTotem
     /// </remarks>
     protected enum UsageChoice
     {
-        One,
+        // The word "Yes" here is important, it will allow support for keyboard shortcut Y.
+        Yes,
         All,
+        // The word 'Cancel" here is important, it will allow support for keyboard shortcut N.
         Cancel
     }
 }

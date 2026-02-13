@@ -83,6 +83,17 @@ public static class TimeLocked
     {
         RegisterObjectSprites(e);
         RegisterGroundhogShopTile(e);
+        
+        // Dump everything in Strings/UI ; log is in ~/.config/StardewValley/ErrorLogs/
+        // Twas handy to figure out the format of string interpolation used by Stardew internally.
+        // Short answer:  Hello {0} !   (this differs from SMAPI's {{amount}})
+        // if (!e.Name.IsEquivalentTo("Strings/UI")) return;
+        // e.Edit(asset =>
+        // {
+        //     var data = asset.AsDictionary<string, string>().Data;
+        //     foreach (var dataKey in data.Keys)
+        //         _mod.Monitor.Log($"Strings/UI:{dataKey} = {data[dataKey]}");
+        // });
     }
 
     private static void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
