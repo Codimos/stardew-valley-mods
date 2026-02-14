@@ -39,7 +39,7 @@ public class ModEntry : Mod
         if (e.Button == _config.ToggleModKey) TimeLocked.ToggleEnabled();
 
         // Just a debug tool to help us figure out things ; this is our first mod. 
-        if (e.Button.IsActionButton())
+        if (e.Button.IsActionButton() && Game1.player != null && Game1.player.currentLocation != null)
             _mod?.Monitor.Log(
                 $"Grabbed Tile {Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}",
                 LogLevel.Info

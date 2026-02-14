@@ -74,20 +74,7 @@ public abstract class TimeTotem
 
     protected void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
     {
-        // FIXME: this should also be false when the player is picking up mature crops (how?)
-        if (
-            e.Button.IsActionButton()
-            && !e.IsSuppressed()
-            //&& !Helper.Input.IsSuppressed(e.Button) // try me perhaps?
-            && !Game1.isActionAtCurrentCursorTile
-            && !Game1.isInspectionAtCurrentCursorTile
-            && !Game1.isSpeechAtCurrentCursorTile
-            && CanUseTimeTotemRightNow()
-        )
-        {
-            Helper.Input.Suppress(e.Button);
-            TryToUseTimeTotem();
-        }
+        HandleTotemUsageInput(e);
     }
 
     protected void Multiplayer_ModMessageReceived(object sender, ModMessageReceivedEventArgs e)
@@ -122,6 +109,22 @@ public abstract class TimeTotem
             data[$"Chat_{GetSingleUsageFeedbackMessageKey()}"] = GetSingleUsageFeedbackMessageValue();
             data[$"Chat_{GetMultipleUsageFeedbackMessageKey()}"] = GetMultipleUsageFeedbackMessageValue();
         });
+    }
+
+    protected void HandleTotemUsageInput(ButtonPressedEventArgs e)
+    {
+        // FIXME: this should also be true when the player is picking up mature crops (how?)
+        if (
+            !e.Button.IsActionButton()
+            || e.IsSuppressed()
+            || Game1.isActionAtCurrentCursorTile
+            || Game1.isInspectionAtCurrentCursorTile
+            || Game1.isSpeechAtCurrentCursorTile
+            || !CanUseTimeTotemRightNow()
+        ) return;
+
+        Helper.Input.Suppress(e.Button);
+        TryToUseTimeTotem();
     }
 
     protected void HandleInternalModMessageReceived(ModMessageReceivedEventArgs e)
@@ -201,18 +204,26 @@ public abstract class TimeTotem
         MarkAsUsed(message.ThatManyTimes);
     }
 
-
+    /// <remarks>
+    ///     See Game1.player.reduceActiveItemByOne()
+    /// </remarks>
     protected void Consume(int amount = 1)
     {
-        // TODO: optimize this maybe?
-        for (var i = 0; i < amount; i++) Game1.player.reduceActiveItemByOne();
+        if (Game1.player.CurrentItem == null) return;
+
+        Game1.player.CurrentItem.Stack = Math.Max(0, Game1.player.CurrentItem.Stack - amount);
+
+        if (Game1.player.CurrentItem.Stack > 0) return;
+
+        Game1.player.removeItemFromInventory(Game1.player.CurrentItem);
+        Game1.player.showNotCarrying();
     }
 
     protected void TryToUseTimeTotem()
     {
         if (Game1.player.CurrentItem == null) return;
 
-        var stackSize = Game1.player.CurrentItem.Stack; 
+        var stackSize = Game1.player.CurrentItem.Stack;
 
         UsageChoices = new List<Response>();
 
@@ -367,7 +378,7 @@ public abstract class TimeTotem
             alpha = 1f,
             alphaFade = 0.0075f,
             shakeIntensity = 1f,
-            //initialPosition = Game1.player.Position + new Vector2(0f, -96f),
+            initialPosition = Game1.player.Position + new Vector2(0f, -96f),
             xPeriodic = true,
             xPeriodicLoopTime = 1000f,
             xPeriodicRange = 4f,
