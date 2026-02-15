@@ -6,12 +6,12 @@ using StardewValley;
 namespace TimeLocked;
 
 // ReSharper disable once ClassNeverInstantiated.Global
-/// <summary>The mod entry point.</summary>
 // ReSharper disable once UnusedType.Global
+/// <summary>The mod entry point.</summary>
 public class ModEntry : Mod
 {
-    private IMod _mod;
     private ModConfig _config;
+    private IMod _mod;
 
     /// <summary>The mod entry point, called after the mod is first loaded.</summary>
     /// <param name="helper">Provides simplified APIs for writing mods.</param>
@@ -24,30 +24,20 @@ public class ModEntry : Mod
 
         helper.Events.Input.ButtonPressed += Input_ButtonPressed;
         helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
-
-        // TODO: look into TriggerActionManager.Raise("DayEnding"); (maybe it'll suit us?)
-        // Harmony is pretty clever and useful, but I'd rather rely on exposed events if we can.
-        var harmony = new Harmony(ModManifest.UniqueID);
-        harmony.Patch(
-            AccessTools.Method(typeof(Game1), "_newDayAfterFade"),
-            new HarmonyMethod(typeof(TimeLocked), nameof(TimeLocked.LoopDayPerhaps))
-        );
     }
 
     private void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
     {
-        if (e.Button == _config.ToggleModKey) TimeLocked.ToggleEnabled();
-
         // Just a debug tool to help us figure out things ; this is our first mod. 
         if (e.Button.IsActionButton() && Game1.player != null && Game1.player.currentLocation != null)
             _mod?.Monitor.Log(
                 $"Grabbed Tile {Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}",
                 LogLevel.Info
             );
-            // Lists all available object ids (not the ones in the current game)
-            //_mod?.Monitor.Log($"Object keys: {Game1.objectData.Keys.Join()}", LogLevel.Info);
-            // Checks whether a time totem is in the world somewhere already
-            //_mod?.Monitor.Log($"Today's Time Totem is in game: {TimeLocked.IsTodaysTimeTotemInWorldAlready()}", LogLevel.Info);
+        // Lists all available object ids (not the ones in the current game)
+        //_mod?.Monitor.Log($"Object keys: {Game1.objectData.Keys.Join()}", LogLevel.Info);
+        // Checks whether a time totem is in the world somewhere already
+        //_mod?.Monitor.Log($"Today's Time Totem is in game: {TimeLocked.IsTodaysTimeTotemInWorldAlready()}", LogLevel.Info);
     }
 
     private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)

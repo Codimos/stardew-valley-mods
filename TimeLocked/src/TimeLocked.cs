@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using HarmonyLib;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -66,12 +67,21 @@ public static class TimeLocked
             new TimeTotemBackward(_mod, _helper, TimeTotemBackwardId)
         };
 
-        // WiP: Cannot manage to make the NPC open the Shop
+        // WiP: Cannot manage to make the NPC open the Shop, like Krobus
         //Groundhog = new Groundhog(_mod, _helper, "Phil");
         GroundhogShop = new GroundhogShop(_mod, _helper, GroundhogShopId);
 
         _helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
         _helper.Events.Content.AssetRequested += Content_AssetRequested;
+        _helper.Events.Input.ButtonPressed += Input_ButtonPressed;
+        
+        // TODO: look into TriggerActionManager.Raise("DayEnding"); (maybe it'll suit us?)
+        // Harmony is pretty clever and useful, but I'd rather rely on exposed events if we can.
+        var harmony = new Harmony(_mod.ModManifest.UniqueID);
+        harmony.Patch(
+            AccessTools.Method(typeof(Game1), "_newDayAfterFade"),
+            new HarmonyMethod(typeof(TimeLocked), nameof(LoopDayPerhaps))
+        );
     }
 
     private static bool WasInitialized()
@@ -101,6 +111,11 @@ public static class TimeLocked
         RegisterWorldHasTimeTotemStateQuery();
     }
 
+    private static void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
+    {
+        HandleModToggleInput(e);
+    }
+
     public static bool IsEnabled()
     {
         return _config.ModEnabled;
@@ -123,6 +138,11 @@ public static class TimeLocked
             ));
     }
 
+    private static void HandleModToggleInput(ButtonPressedEventArgs e)
+    {
+        if (e.Button == _config.ToggleModKey) ToggleEnabled();
+    }
+
     public static void RegisterObjectSprites(AssetRequestedEventArgs e)
     {
         if (!e.NameWithoutLocale.IsEquivalentTo($"Mods/{_mod.ModManifest.UniqueID}/Objects/Texture")) return;
@@ -138,7 +158,7 @@ public static class TimeLocked
     {
         GameStateQuery.Register(
             _worldHasAnyTimeTotemStateQueryId,
-            (_, _) => IsThereTimeTotemInWorldAlready()
+            (_, _) => IsThereAnyTimeTotemInWorldAlready()
         );
     }
 
@@ -229,7 +249,7 @@ public static class TimeLocked
         //     });
     }
 
-    // I want proper CSV loading.
+    // I want proper CSV loading.  Had to hack a CSV reader like it's 1999.
     // > "The DLL cannot be loaded" if we use another lib ; am I building wrong?
     // using (var reader = new StreamReader(path))
     // using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
@@ -267,10 +287,13 @@ public static class TimeLocked
     //     return vector2 * scale;
     // }
 
-    public static bool IsThereTimeTotemInWorldAlready()
+    public static bool IsThereAnyTimeTotemInWorldAlready()
     {
-        // TODO: fix me
-        return !Utility.ForEachItem(item => item.ItemId != TimeTotemForwardId);
+        return !Utility.ForEachItem(item => (
+            item.ItemId != TimeTotemForwardId
+            || item.ItemId != TimeTotemBackwardId
+            || item.ItemId != TimeTotemRandomId
+        ));
     }
 
     public static void LoopDayPerhaps()

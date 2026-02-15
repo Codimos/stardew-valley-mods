@@ -316,15 +316,14 @@ public abstract class TimeTotem
 
     protected void AnimateUsage()
     {
-        var actor = Game1.player;
-
         var animationDuration = 3000;
+        var actor = Game1.player;
 
         Game1.screenGlow = false;
         Game1.screenGlowOnce(Color.Chartreuse, false);
 
         actor.currentLocation.playSound("thunder");
-        actor.canMove = false;
+        actor.CanMove = false;
         actor.faceDirection(2); // DOWN  (where is the constant for this?)
         actor.FarmerSprite.animateOnce(new FarmerSprite.AnimationFrame[]
         {
@@ -339,23 +338,16 @@ public abstract class TimeTotem
         });
 
         var amountOfSeasonLoops = 3;
-        //var amountOfSmokePuffs = 128; // per season change
 
         var initialSeasonIndex = Game1.seasonIndex;
         for (var seasonIncr = 1; seasonIncr <= 4 * amountOfSeasonLoops; seasonIncr++)
         {
             var scopedSeasonIncr = seasonIncr;
+            
             DelayedAction.functionAfterDelay(() =>
             {
                 Game1.season = (Season)((initialSeasonIndex + scopedSeasonIncr) % 4);
                 Game1.setGraphicsForSeason();
-
-                // meh
-                // for (var puffIndex = 0; puffIndex < amountOfSmokePuffs; puffIndex++)
-                // {
-                //     var puffPosition = GetRandom360degreeVector(scopedSeasonIncr * 96f);
-                //     Utility.addSmokePuff(Game1.currentLocation, Game1.player.Position + puffPosition);
-                // }
             }, (int)Math.Floor(animationDuration * (1.0f / (4.0f * amountOfSeasonLoops + 2.0f)) * seasonIncr));
         }
 
@@ -379,9 +371,9 @@ public abstract class TimeTotem
             alphaFade = 0.0075f,
             shakeIntensity = 1f,
             initialPosition = Game1.player.Position + new Vector2(0f, -96f),
-            xPeriodic = true,
-            xPeriodicLoopTime = 1000f,
-            xPeriodicRange = 4f,
+            // xPeriodic = true,
+            // xPeriodicLoopTime = 1000f,
+            // xPeriodicRange = 4f,
             layerDepth = 1f
         };
         animatedSprite.CopyAppearanceFromItemId(Id);
