@@ -343,7 +343,7 @@ public abstract class TimeTotem
         for (var seasonIncr = 1; seasonIncr <= 4 * amountOfSeasonLoops; seasonIncr++)
         {
             var scopedSeasonIncr = seasonIncr;
-            
+
             DelayedAction.functionAfterDelay(() =>
             {
                 Game1.season = (Season)((initialSeasonIndex + scopedSeasonIncr) % 4);
@@ -484,6 +484,7 @@ public abstract class TimeTotem
         // The word "Yes" here is important, it will allow support for keyboard shortcut Y.
         Yes,
         All,
+
         // The word 'Cancel" here is important, it will allow support for keyboard shortcut N.
         Cancel
     }

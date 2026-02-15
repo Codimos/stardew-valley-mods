@@ -25,7 +25,7 @@ public abstract class Character
         Mod = mod;
         Helper = helper;
         Id = id;
-        
+
         Helper.Events.Content.AssetRequested += Content_AssetRequested;
     }
 
@@ -44,25 +44,25 @@ public abstract class Character
     {
         return $"{Mod.ModManifest.UniqueID}_{GetShortName()}";
     }
-    
+
     protected void RegisterCharacterOverworldSprites(AssetRequestedEventArgs e)
     {
         // Dev dump
         // if (e.NameWithoutLocale.StartsWith("Characters"))
         //     Mod.Monitor.Log($"Loading {e.NameWithoutLocale}", LogLevel.Info);
-        
+
         if (!e.NameWithoutLocale.IsEquivalentTo($"Characters/{GetUniqueName()}")) return;
         //Mod.Monitor.Log($"Loading {e.NameWithoutLocale}", LogLevel.Warn);
         e.LoadFromModFile<Texture2D>($"assets/{GetShortName()}/Overworld.png", AssetLoadPriority.Medium);
     }
-    
+
     protected void RegisterCharacterPortraitSprites(AssetRequestedEventArgs e)
     {
         if (!e.NameWithoutLocale.IsEquivalentTo($"Portraits/{GetUniqueName()}")) return;
         //Mod.Monitor.Log($"Loading {e.NameWithoutLocale}", LogLevel.Warn);
         e.LoadFromModFile<Texture2D>($"assets/{GetShortName()}/Portraits.png", AssetLoadPriority.Medium);
     }
-    
+
     // TODO: this is not loaded ?
     protected void RegisterCharacterSchedules(AssetRequestedEventArgs e)
     {
@@ -77,7 +77,7 @@ public abstract class Character
             return data;
         }, AssetLoadPriority.Medium);
     }
-    
+
     protected void RegisterCharacterDialogue(AssetRequestedEventArgs e)
     {
         if (!e.NameWithoutLocale.IsEquivalentTo($"Characters/Dialogue/{GetUniqueName()}")) return;
@@ -91,8 +91,8 @@ public abstract class Character
                 ["Mon"] = $"People do not truly hate mondays." +
                           $"#$b" +
                           $"#They hate exploitative systems.",
-                          // $"#$e" +
-                          // $"#$action OpenShop {TimeLocked.GroundhogShopId}",
+                // $"#$e" +
+                // $"#$action OpenShop {TimeLocked.GroundhogShopId}",
                 ["Tue"] = "Monday was yesterwhen.",
                 ["Wed"] = "It is the wedding day.",
                 ["Thu"] = "Yoba is quite generous.",
@@ -103,13 +103,13 @@ public abstract class Character
                           $"#Truly sublime." +
                           $"#$b" +
                           $"#And my friend is in town for the day!"
-                          // $"#$e" +
-                          // $"#$action OpenShop {TimeLocked.GroundhogShopId}",  // not allowed
+                // $"#$e" +
+                // $"#$action OpenShop {TimeLocked.GroundhogShopId}",  // not allowed
             };
             return data;
         }, AssetLoadPriority.Medium);
     }
-    
+
     protected void RegisterCharacterData(AssetRequestedEventArgs e)
     {
         if (!e.NameWithoutLocale.IsEquivalentTo("Data/Characters")) return;
@@ -175,7 +175,7 @@ public abstract class Character
                 // Appearance = null,
                 // MugShotSourceRect = null,
                 // Size = default,
-                Breather = false,
+                Breather = false
                 // BreathChestRect = null,
                 // BreathChestPosition = null,
                 // Shadow = null,

@@ -74,7 +74,7 @@ public static class TimeLocked
         _helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
         _helper.Events.Content.AssetRequested += Content_AssetRequested;
         _helper.Events.Input.ButtonPressed += Input_ButtonPressed;
-        
+
         // TODO: look into TriggerActionManager.Raise("DayEnding"); (maybe it'll suit us?)
         // Harmony is pretty clever and useful, but I'd rather rely on exposed events if we can.
         var harmony = new Harmony(_mod.ModManifest.UniqueID);
@@ -93,7 +93,7 @@ public static class TimeLocked
     {
         RegisterObjectSprites(e);
         RegisterGroundhogShopTile(e);
-        
+
         // Dump everything in Strings/UI ; log is in ~/.config/StardewValley/ErrorLogs/
         // Twas handy to figure out the format of string interpolation used by Stardew internally.
         // Short answer:  Hello {0} !   (this differs from SMAPI's {{amount}})
@@ -222,13 +222,13 @@ public static class TimeLocked
                     _mod.Monitor.Log("Cannot find shop's farmhouse tile!", LogLevel.Warn);
                     return;
                 }
-        
+
                 var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
                 tile.Properties["Action"] = prop;
-        
+
                 //_mod.Monitor.Log($"Added farmhouse shop tile: {prop}", LogLevel.Info);
             });
-        
+
         // TEST HEDGEHOG
         // if (e.Name.IsEquivalentTo("Maps/FarmHouse"))
         //     e.Edit(asset =>
@@ -289,11 +289,9 @@ public static class TimeLocked
 
     public static bool IsThereAnyTimeTotemInWorldAlready()
     {
-        return !Utility.ForEachItem(item => (
-            item.ItemId != TimeTotemForwardId
-            || item.ItemId != TimeTotemBackwardId
-            || item.ItemId != TimeTotemRandomId
-        ));
+        return !Utility.ForEachItem(item => item.ItemId != TimeTotemForwardId
+                                            || item.ItemId != TimeTotemBackwardId
+                                            || item.ItemId != TimeTotemRandomId);
     }
 
     public static void LoopDayPerhaps()
@@ -314,9 +312,9 @@ public static class TimeLocked
         }
 
         foreach (var totem in Totems) totem.ResetUsageCount();
-        
+
         Game1.setGraphicsForSeason();
-        
+
         // Well, then, let's loop this day like it's Groundhog day (almost).
         // Note: the parent implementation of _newDay will start by incrementing this value.
         //_mod.Monitor.Log($"Repeating {Utility.getDateString()}.", LogLevel.Debug);
@@ -324,8 +322,8 @@ public static class TimeLocked
     }
 
     /// <summary>
-    /// Make sure the inout parameters are in their allowed/meaningful range.
-    /// Note: Going back before the first day loops back to winter year 1.
+    ///     Make sure the inout parameters are in their allowed/meaningful range.
+    ///     Note: Going back before the first day loops back to winter year 1.
     /// </summary>
     /// <param name="day">Negative and/or arbitrary large values are allowed.</param>
     /// <param name="season">Negative and/or arbitrary large values are allowed.</param>

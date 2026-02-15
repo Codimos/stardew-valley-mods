@@ -43,15 +43,15 @@ public class GroundhogShop
         Mod = mod;
         Helper = helper;
         Id = id;
-        
+
         Helper.Events.Content.AssetRequested += Content_AssetRequested;
     }
-    
+
     private void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
     {
         RegisterGroundhogShop(e);
     }
-    
+
     private void RegisterGroundhogShop(AssetRequestedEventArgs e)
     {
         if (!e.NameWithoutLocale.IsEquivalentTo("Data/Shops")) return;
@@ -61,7 +61,7 @@ public class GroundhogShop
             var data = asset.AsDictionary<string, ShopData>().Data;
 
             var packOfShopItems = GetGroundhogShopItems();
-            
+
             var shopItemsData = new List<ShopItemData>();
 
             // Configured shop items
@@ -107,7 +107,7 @@ public class GroundhogShop
             };
         });
     }
-    
+
     private List<GroundhogShopItemsConfig> GetGroundhogShopItems()
     {
         // TODO: put this data into an Asset to let other mods edit it
@@ -150,7 +150,7 @@ public class GroundhogShop
             return defaultValue;
         }
     }
-    
+
 
     /// <summary>
     ///     Homemade CSV parser with a lot of drawbacks and issues.
@@ -193,5 +193,4 @@ public class GroundhogShop
 
         return data;
     }
-    
 }
