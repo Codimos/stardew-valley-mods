@@ -8,7 +8,7 @@ namespace TimeLocked.Character;
 
 public class Groundhog : Character
 {
-    public Groundhog(IMod mod, IModHelper helper, string id) : base(mod, helper, id)
+    public Groundhog(IMod mod, IModHelper helper) : base(mod, helper)
     {
     }
 

@@ -1,51 +1,48 @@
-﻿using StardewModdingAPI;
+﻿using System.Diagnostics.CodeAnalysis;
+using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
 
 namespace TimeLocked;
 
-// ReSharper disable once ClassNeverInstantiated.Global
-// ReSharper disable once UnusedType.Global
 /// <summary>
-/// The mod entry point.
-/// This is light purposefully, albeit not confidently.
-/// See <see cref="TimeLocked"/> where the hot stuff's at.
+///     The mod entry point.
+///     This is light purposefully, albeit not confidently.
+///     See <see cref="TimeLocked" /> where the hot stuff's at.
 /// </summary>
+[SuppressMessage("ReSharper", "UnusedType.Global")]
 public class ModEntry : Mod
 {
     private ModConfig _config;
-    private IMod _mod;
 
     /// <summary>The mod entry point, called after the mod is first loaded.</summary>
     /// <param name="helper">Provides simplified APIs for writing mods.</param>
     public override void Entry(IModHelper helper)
     {
-        _mod = this;
         _config = helper.ReadConfig<ModConfig>();
 
         TimeLocked.Initialize(this, helper);
 
-        helper.Events.Input.ButtonPressed += Input_ButtonPressed;
         helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
-    }
-
-    private void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
-    {
-        // Just a debug tool to help us figure out things ; this is our first mod. 
-        if (e.Button.IsActionButton() && Game1.player != null && Game1.player.currentLocation != null)
-            _mod?.Monitor.Log(
-                $"Grabbed Tile {Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}",
-                LogLevel.Info
-            );
-        // Lists all available object ids (not the ones in the current game)
-        //_mod?.Monitor.Log($"Object keys: {Game1.objectData.Keys.Join()}", LogLevel.Info);
-        // Checks whether a time totem is in the world somewhere already
-        //_mod?.Monitor.Log($"Today's Time Totem is in game: {TimeLocked.IsTodaysTimeTotemInWorldAlready()}", LogLevel.Info);
+        helper.Events.Input.ButtonPressed += Input_ButtonPressed;
     }
 
     private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
     {
         RegisterWithGenericModConfigMenu();
+
+        // Lists all available object ids (not the ones in the current game)
+        //_mod?.Monitor.Log($"Object keys: {Game1.objectData.Keys.Join()}", LogLevel.Info);
+    }
+
+    private void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
+    {
+        // Just a debug scouting tool to help us figure out things ; this is our first mod. 
+        if (e.Button.IsActionButton() && Game1.player != null && Game1.player.currentLocation != null)
+            Monitor.Log(
+                $"Grabbed Tile {Helper.Input.GetCursorPosition().GrabTile} in {Game1.player.currentLocation.Name}",
+                LogLevel.Info
+            );
     }
 
     /// <summary>
@@ -53,6 +50,7 @@ public class ModEntry : Mod
     ///     Users can still edit the config.json file that will be created in this mod's directory.
     ///     See also ModConfig for the data structure of our configuration.
     /// </summary>
+    [SuppressMessage("ReSharper", "ConvertToLambdaExpression")]
     private void RegisterWithGenericModConfigMenu()
     {
         // Get the Generic Mod Config Menu's API (if available)
@@ -82,32 +80,14 @@ public class ModEntry : Mod
             name: () => Helper.Translation.Get("config-show-on-off-message"),
             tooltip: () =>
             {
-                // This is more legible like this I believe.
-                // ReSharper disable once ConvertIfStatementToReturnStatement
-                // ReSharper disable once RedundantIfElseBlock
-                if (_config.ShowOnOffMessage)
-                    return Helper.Translation.Get("config-show-on-off-message-tooltip-on");
-                else
-                    return Helper.Translation.Get("config-show-on-off-message-tooltip-off");
+                return Helper.Translation.Get(
+                    "config-show-on-off-message-tooltip-" +
+                    (_config.ShowOnOffMessage ? "on" : "off")
+                );
             },
             getValue: () => _config.ShowOnOffMessage,
             setValue: value => _config.ShowOnOffMessage = value
         );
-        // configMenu.AddBoolOption(
-        //     ModManifest,
-        //     name: () => Helper.Translation.Get("config-chaotic-time"),
-        //     tooltip: () =>
-        //     {
-        //         // ReSharper disable once ConvertIfStatementToReturnStatement
-        //         // ReSharper disable once RedundantIfElseBlock
-        //         if (_config.ChaoticTime)
-        //             return Helper.Translation.Get("config-chaotic-time-tooltip-on");
-        //         else
-        //             return Helper.Translation.Get("config-chaotic-time-tooltip-off");
-        //     },
-        //     getValue: () => _config.ChaoticTime,
-        //     setValue: value => _config.ChaoticTime = value
-        // );
         configMenu.AddKeybind(
             ModManifest,
             name: () => Helper.Translation.Get("config-toggle-mod-key"),
