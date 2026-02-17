@@ -6,7 +6,11 @@ namespace TimeLocked;
 
 // ReSharper disable once ClassNeverInstantiated.Global
 // ReSharper disable once UnusedType.Global
-/// <summary>The mod entry point.</summary>
+/// <summary>
+/// The mod entry point.
+/// This is light purposefully, albeit not confidently.
+/// See <see cref="TimeLocked"/> where the hot stuff's at.
+/// </summary>
 public class ModEntry : Mod
 {
     private ModConfig _config;

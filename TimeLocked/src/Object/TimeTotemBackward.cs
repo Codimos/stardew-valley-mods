@@ -1,5 +1,6 @@
 using StardewModdingAPI;
 using StardewValley.GameData.Objects;
+using TimeLocked.Utils;
 
 namespace TimeLocked.Object;
 
@@ -27,6 +28,6 @@ public class TimeTotemBackward : TimeTotem
 
     public override void ApplyEffect()
     {
-        TimeLocked.WarpInTime(-AmountOfUsesThisCycle);
+        Time.WarpInTime(-AmountOfUsesThisCycle);
     }
 }

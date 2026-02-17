@@ -9,6 +9,9 @@ using StardewValley.GameData.Objects;
 
 namespace TimeLocked.Object;
 
+/// <summary>
+///     Clients can send this network message to the host, which will handle applying the totems later on.
+/// </summary>
 internal class MarkAsUsedNetworkMessage
 {
     public const string Type = "MarkAsUsed";
@@ -196,10 +199,10 @@ public abstract class TimeTotem
     {
         if (message.TotemId != Id) return;
 
-        Mod.Monitor.Log(
-            $"Received a MarkAsUsedNetworkMessage ({message.ThatManyTimes}) for {message.TotemId}",
-            LogLevel.Info
-        );
+        // Mod.Monitor.Log(
+        //     $"Received a MarkAsUsedNetworkMessage ({message.ThatManyTimes}) for {message.TotemId}",
+        //     LogLevel.Debug
+        // );
 
         MarkAsUsed(message.ThatManyTimes);
     }

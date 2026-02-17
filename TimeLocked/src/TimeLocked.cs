@@ -1,23 +1,22 @@
 using System;
 using System.Linq;
-using HarmonyLib;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
+using StardewValley.Delegates;
+using StardewValley.Triggers;
 using TimeLocked.Character;
 using TimeLocked.Object;
 using TimeLocked.Shop;
-using xTile;
-using xTile.Dimensions;
+using TimeLocked.Utils;
 using xTile.ObjectModel;
-using xTile.Tiles;
 
 namespace TimeLocked;
 
-// Went with a static singleton pattern 'cause everyone else was doing it.
+// Went with a static singleton 'cause everyone else was doing it.
 // Still not sure why.  Perhaps easier mod interoperability ?
-// It's pretty bad, since one can access it BEFORE it is Initialized(…) by our ModEntry.
+// It's pretty bad, since one could access it BEFORE it is Initialized(…) by our ModEntry.
 // Other mods can use the WasInitialized() method, and call Initialize(…) themselves if needed. 
 // https://stardewvalleywiki.com/Modding:Index
 public static class TimeLocked
@@ -34,7 +33,7 @@ public static class TimeLocked
     public static TimeTotem[] Totems { get; set; }
     public static string GroundhogShopId { get; private set; }
 
-    public static Groundhog Groundhog { get; private set; }
+    public static Groundhog Groundhog { get; }
     public static GroundhogShop GroundhogShop { get; private set; }
 
     /// <summary>
@@ -67,21 +66,39 @@ public static class TimeLocked
             new TimeTotemBackward(_mod, _helper, TimeTotemBackwardId)
         };
 
-        // WiP: Cannot manage to make the NPC open the Shop, like Krobus
+        // WiP:
+        // - make the NPC open the Shop, like Krobus (we *could* hook ButtonPressed but OMG the waste)
+        // - position the NPC safely in the backwoods (think SVE) → requires fastidious terrain analysis?
+        // - add dialogue lines that are different on each cycle
         //Groundhog = new Groundhog(_mod, _helper, "Phil");
+
+        // The shop in itself works, and its contents are connected to the CSV database.
+        // We configure it in a spreadsheet, see extra/ for the LibreOffice file.
         GroundhogShop = new GroundhogShop(_mod, _helper, GroundhogShopId);
 
         _helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
         _helper.Events.Content.AssetRequested += Content_AssetRequested;
         _helper.Events.Input.ButtonPressed += Input_ButtonPressed;
 
-        // TODO: look into TriggerActionManager.Raise("DayEnding"); (maybe it'll suit us?)
-        // Harmony is pretty clever and useful, but I'd rather rely on exposed events if we can.
-        var harmony = new Harmony(_mod.ModManifest.UniqueID);
-        harmony.Patch(
-            AccessTools.Method(typeof(Game1), "_newDayAfterFade"),
-            new HarmonyMethod(typeof(TimeLocked), nameof(LoopDayPerhaps))
+        // Game1._newDayAfterFade() starts by raising "DayEnding", let's use that to loop.
+        TriggerActionManager.RegisterAction(
+            $"{_mod.ModManifest.UniqueID}_DayEnding",
+            (string[] _, TriggerActionContext context, out string error) =>
+            {
+                error = "";
+                if (context.Trigger != TriggerActionManager.trigger_dayEnding) return true;
+                LoopDayPerhaps();
+                return true;
+            }
         );
+
+        // LEGACY ; might still be useful to revert to this if the above action fails on some edge cases.
+        // Harmony is pretty clever and useful, but I'd rather rely on exposed events if we can.
+        // var harmony = new Harmony(_mod.ModManifest.UniqueID);
+        // harmony.Patch(
+        //     AccessTools.Method(typeof(Game1), "_newDayAfterFade"),
+        //     new HarmonyMethod(typeof(TimeLocked), nameof(LoopDayPerhaps))
+        // );
     }
 
     private static bool WasInitialized()
@@ -94,8 +111,8 @@ public static class TimeLocked
         RegisterObjectSprites(e);
         RegisterGroundhogShopTile(e);
 
-        // Dump everything in Strings/UI ; log is in ~/.config/StardewValley/ErrorLogs/
-        // Twas handy to figure out the format of string interpolation used by Stardew internally.
+        // Dump everything that is in Strings/UI ; log is in ~/.config/StardewValley/ErrorLogs/
+        // This was handy to figure out the format of string interpolation used by Stardew internally.
         // Short answer:  Hello {0} !   (this differs from SMAPI's {{amount}})
         // if (!e.Name.IsEquivalentTo("Strings/UI")) return;
         // e.Edit(asset =>
@@ -179,7 +196,7 @@ public static class TimeLocked
                 //_mod.Monitor.Log($"Layers available in Backwoods: {map.Layers}", LogLevel.Info);
 
                 // var tile = GetTile(map, "Buildings", 25, 8);
-                var tile = GetTile(map, "Back", 25, 8);
+                var tile = Space.GetTile(map, "Back", 25, 8);
                 if (tile == null)
                 {
                     _mod.Monitor.Log("Cannot find backwoods shop tile!", LogLevel.Warn);
@@ -197,7 +214,7 @@ public static class TimeLocked
                 var editor = asset.AsMap();
                 var map = editor.Data;
 
-                var tile = GetTile(map, "Buildings", 1, 18);
+                var tile = Space.GetTile(map, "Buildings", 1, 18);
                 if (tile == null)
                 {
                     _mod.Monitor.Log("Cannot find shop's building tile!", LogLevel.Warn);
@@ -216,7 +233,7 @@ public static class TimeLocked
                 var editor = asset.AsMap();
                 var map = editor.Data;
 
-                var tile = GetTile(map, "Buildings", 4, 11);
+                var tile = Space.GetTile(map, "Buildings", 4, 11);
                 if (tile == null)
                 {
                     _mod.Monitor.Log("Cannot find shop's farmhouse tile!", LogLevel.Warn);
@@ -228,25 +245,6 @@ public static class TimeLocked
 
                 //_mod.Monitor.Log($"Added farmhouse shop tile: {prop}", LogLevel.Info);
             });
-
-        // TEST HEDGEHOG
-        // if (e.Name.IsEquivalentTo("Maps/FarmHouse"))
-        //     e.Edit(asset =>
-        //     {
-        //         var map = asset.AsMap().Data;
-        //
-        //         var tile = GetTile(map, "Buildings", 7, 3);
-        //         if (tile == null)
-        //         {
-        //             _mod.Monitor.Log("Cannot find shop's farmhouse 2 tile!", LogLevel.Warn);
-        //             return;
-        //         }
-        //
-        //         var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
-        //         tile.Properties["Action"] = prop;
-        //
-        //         //_mod.Monitor.Log($"Added farmhouse shop tile: {prop}", LogLevel.Info);
-        //     });
     }
 
     // I want proper CSV loading.  Had to hack a CSV reader like it's 1999.
@@ -258,34 +256,10 @@ public static class TimeLocked
     //     _mod.Monitor.Log($"HAS READ CSV ({records.Count()} records)", LogLevel.Alert);
     // }
 
-    /// <summary>Get a tile from the map.</summary>
-    /// <param name="map">The map instance.</param>
-    /// <param name="layerName">The name of the layer from which to get a tile.</param>
-    /// <param name="tileX">The X position measured in tiles.</param>
-    /// <param name="tileY">The Y position measured in tiles.</param>
-    /// <returns>Returns the tile if found, else <c>null</c>.</returns>
-    private static Tile GetTile(Map map, string layerName, int tileX, int tileY)
-    {
-        var layer = map.GetLayer(layerName);
-        var pixelPosition = new Location(tileX * Game1.tileSize, tileY * Game1.tileSize);
-
-        return layer.PickTile(pixelPosition, Game1.viewport.Size);
-    }
-
-    public static TimeTotem GetTotemById(string id)
+    public static TimeTotem GetTotemModById(string id)
     {
         return Totems.FirstOrDefault(totem => totem.Id == id);
     }
-
-    // private static Vector2 GetRandom360degreeVector(float scale = 1.0f)
-    // {
-    //     var vector2 = Vector2.Transform(
-    //         new Vector2(0.0f, -1f),
-    //         Matrix.CreateRotationZ((float)Utility.getRandomDouble(0.0, Math.Tau, _random))
-    //     );
-    //     vector2.Normalize();
-    //     return vector2 * scale;
-    // }
 
     public static bool IsThereAnyTimeTotemInWorldAlready()
     {
@@ -296,8 +270,10 @@ public static class TimeLocked
 
     public static void LoopDayPerhaps()
     {
+        // Rule: Consent first, obviously.
         if (!IsEnabled()) return;
 
+        // Rule: Only the host should perform shenanigans with Time.  (Unsure how net sync works in this game.)
         if (!Game1.IsMasterGame) return;
 
         //_mod.Monitor.Log($"Day was {Utility.getDateString()}.", LogLevel.Info);
@@ -309,68 +285,14 @@ public static class TimeLocked
         {
             if (!totem.WasUsed()) continue;
             totem.ApplyEffect();
+            totem.ResetUsageCount();
         }
-
-        foreach (var totem in Totems) totem.ResetUsageCount();
 
         Game1.setGraphicsForSeason();
 
-        // Well, then, let's loop this day like it's Groundhog day (almost).
-        // Note: the parent implementation of _newDay will start by incrementing this value.
+        // Well, then, let's loop this day like it's Groundhog Day (almost).
+        // Note: the parent/calling implementation (Game1._newDayAfterFade) will start by incrementing this value.
         //_mod.Monitor.Log($"Repeating {Utility.getDateString()}.", LogLevel.Debug);
         Game1.dayOfMonth--;
-    }
-
-    /// <summary>
-    ///     Make sure the inout parameters are in their allowed/meaningful range.
-    ///     Note: Going back before the first day loops back to winter year 1.
-    /// </summary>
-    /// <param name="day">Negative and/or arbitrary large values are allowed.</param>
-    /// <param name="season">Negative and/or arbitrary large values are allowed.</param>
-    /// <param name="year">Negative and/or arbitrary large values are allowed.</param>
-    public static void NormalizeDate(ref int day, ref int season, ref int year)
-    {
-        // In C#:  -7 % 4 == -3
-        season += Math.DivRem(day - 1, 28, out day);
-        // … so we patch DivRem to our needs (-7 % 4 == 1)
-        if (day < 0)
-        {
-            day += 28;
-            season--;
-        }
-
-        day++; // go back to 1-indexed days
-
-        year += Math.DivRem(season, 4, out season);
-        if (season < 0)
-        {
-            season += 4;
-            year--;
-        }
-
-        // Feature: quickly go to year 2 by going backward the first day, then forward.
-        if (year < 1) year = 1; // also, don't let stardew explode on negative years
-    }
-
-    /// <summary>
-    ///     Relative warp in time, using offsets from current day.
-    ///     Allows negative and arbitrary large values for each of its parameters.
-    ///     Will not go back before the first day.  Instead, it will loop back from the winter of year 1.
-    ///     It allows a quick 2-step warp to the second year, from day one, which is nice.
-    /// </summary>
-    /// <param name="days"></param>
-    /// <param name="seasons"></param>
-    /// <param name="years"></param>
-    public static void WarpInTime(int days = 0, int seasons = 0, int years = 0)
-    {
-        var day = Game1.dayOfMonth + days;
-        var season = Game1.seasonIndex + seasons;
-        var year = Game1.year + years;
-
-        NormalizeDate(ref day, ref season, ref year);
-
-        Game1.dayOfMonth = day;
-        Game1.season = (Season)season;
-        Game1.year = year;
     }
 }
