@@ -60,13 +60,10 @@ public class GroundhogShop
         {
             var data = asset.AsDictionary<string, ShopData>().Data;
 
-            var packOfShopItems = GetGroundhogShopItems();
-
             var shopItemsData = new List<ShopItemData>();
-
-            // Configured shop items
             var shopItemIndex = 1;
-            foreach (var shopItem in packOfShopItems)
+            // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
+            foreach (var shopItem in GetGroundhogShopItems())
                 shopItemsData.Add(new ShopItemData
                 {
                     Id = $"{Id}_Item_{shopItemIndex++:%03d}",
@@ -113,7 +110,15 @@ public class GroundhogShop
         // TODO: put this data into an Asset to let other mods edit it
 
         var csvPath = PathUtilities.NormalizePath(
-            Mod.Helper.DirectoryPath + "/" + "assets" + "/" + "groundhog_shop_items.csv"
+            Path.Combine(
+                new[]
+                {
+                    Mod.Helper.DirectoryPath,
+                    "assets",
+                    "GroundhogShop",
+                    "DefaultShopItems.csv"
+                }
+            )
         );
 
         var shopItems = new List<GroundhogShopItemsConfig>();
@@ -138,13 +143,13 @@ public class GroundhogShop
 
         return shopItems;
 
-        int ParseInt(string key, Dictionary<string, string> datum, int line, int defaultValue)
+        int ParseInt(string key, in Dictionary<string, string> datum, int line, int defaultValue)
         {
             var intOk = int.TryParse(datum[key], out var parsedInt);
             if (intOk) return parsedInt;
 
             Mod.Monitor.Log(
-                $"Invalid {key} in the CSV at line {csvLine} in {csvPath}",
+                $"Invalid {key} in the CSV at line {line} in {csvPath}",
                 LogLevel.Warn
             );
             return defaultValue;
@@ -157,38 +162,33 @@ public class GroundhogShop
     ///     But I could not manage to load a proper, external (nuget) CSV reader solution into this mod.
     ///     Also, JSON SUCKS HARD as a configuration format.  It was never meant to be read/written by humans.
     /// </summary>
-    /// <param name="filePath"></param>
-    /// <param name="delimiter"></param>
-    /// <returns></returns>
     private static List<Dictionary<string, string>> ReadCsvFile(string filePath, string delimiter = ",")
     {
         var data = new List<Dictionary<string, string>>();
 
         if (!File.Exists(filePath)) return null;
 
-        using (var parser = new TextFieldParser(filePath))
+        using var parser = new TextFieldParser(filePath);
+        parser.SetDelimiters(delimiter);
+
+        var wasHeadersParsed = false;
+        var headers = new Dictionary<int, string>();
+
+        while (!parser.EndOfData)
         {
-            parser.SetDelimiters(delimiter);
+            var rowFields = parser.ReadFields();
+            if (rowFields == null) continue;
 
-            var wasHeadersParsed = false;
-            var headers = new Dictionary<int, string>();
-
-            while (!parser.EndOfData)
+            if (!wasHeadersParsed)
             {
-                var rowFields = parser.ReadFields();
-                if (rowFields == null) continue;
-
-                if (!wasHeadersParsed)
-                {
-                    for (var i = 0; i < rowFields.Length; i++) headers[i] = rowFields[i];
-                    wasHeadersParsed = true;
-                    continue;
-                }
-
-                var datum = new Dictionary<string, string>();
-                for (var i = 0; i < rowFields.Length; i++) datum[headers[i]] = rowFields[i];
-                data.Add(datum);
+                for (var i = 0; i < rowFields.Length; i++) headers[i] = rowFields[i];
+                wasHeadersParsed = true;
+                continue;
             }
+
+            var datum = new Dictionary<string, string>();
+            for (var i = 0; i < rowFields.Length; i++) datum[headers[i]] = rowFields[i];
+            data.Add(datum);
         }
 
         return data;

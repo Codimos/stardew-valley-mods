@@ -68,8 +68,10 @@ public static class TimeLocked
 
         // WiP:
         // - make the NPC open the Shop, like Krobus (we *could* hook ButtonPressed but OMG the waste)
-        // - position the NPC safely in the backwoods (think SVE) → requires fastidious terrain analysis?
-        // - add dialogue lines that are different on each cycle
+        // - position the NPC safely in the backwoods (think SVE)
+        //   - requires fastidious terrain analysis?  (can it even be done? ↓)
+        //   - we set the NPC position(s) on asset request, way before everything is loaded
+        // - add dialogue lines that are different on each cycle (how?)
         //Groundhog = new Groundhog(_mod, _helper, "Phil");
 
         // The shop in itself works, and its contents are connected to the CSV database.
@@ -246,15 +248,6 @@ public static class TimeLocked
                 //_mod.Monitor.Log($"Added farmhouse shop tile: {prop}", LogLevel.Info);
             });
     }
-
-    // I want proper CSV loading.  Had to hack a CSV reader like it's 1999.
-    // > "The DLL cannot be loaded" if we use another lib ; am I building wrong?
-    // using (var reader = new StreamReader(path))
-    // using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
-    // {
-    //     var records = csv.GetRecords<TimeTotemShopDailyConfig>();
-    //     _mod.Monitor.Log($"HAS READ CSV ({records.Count()} records)", LogLevel.Alert);
-    // }
 
     public static TimeTotem GetTotemModById(string id)
     {
