@@ -48,7 +48,7 @@ public class TimeTotemRandom : TimeTotem
 
     protected override string GetCraftingRecipeIngredients()
     {
-        return "Bioth.TimeLocked_TimeTotem_Forward 1 Bioth.TimeLocked_TimeTotem_Backward 1 288 1";
+        return "Bioth.TimeLocked_TimeTotem_Forward 1 Bioth.TimeLocked_TimeTotem_Backward 1 286 1 726 1";
     }
 
     private static string ComputeTodayHash()

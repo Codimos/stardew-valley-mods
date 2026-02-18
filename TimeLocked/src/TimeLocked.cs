@@ -197,9 +197,6 @@ public static class TimeLocked
                 var editor = asset.AsMap();
                 var map = editor.Data;
 
-                //_mod.Monitor.Log($"Layers available in Backwoods: {map.Layers}", LogLevel.Info);
-
-                // var tile = GetTile(map, "Buildings", 25, 8);
                 var tile = Space.GetTile(map, "Back", 25, 8);
                 if (tile == null)
                 {
@@ -207,11 +204,11 @@ public static class TimeLocked
                     return;
                 }
 
-                var prop = new PropertyValue($"OpenShop {GroundhogShopId}");
-                tile.Properties["Action"] = prop;
+                tile.Properties["Action"] = new PropertyValue($"OpenShop {GroundhogShopId}");
             });
 
         // Experiment with a tile at Robin's (the little wood stack inside)
+        // WiP: for testing, and if players find it, well… good for them
         if (e.Name.IsEquivalentTo("Maps/ScienceHouse"))
             e.Edit(asset =>
             {
@@ -228,9 +225,10 @@ public static class TimeLocked
                 tile.Properties["Action"] = new PropertyValue($"OpenShop {GroundhogShopId}");
             });
 
-        // Wall on the right of the entrance.
-        // TODO: this is not very roleplay, but it works for testing
-        // TODO: this disappears after the house is upgraded !!
+        // Wall on the right of the entrance of the farm house.
+        // WiP: for testing, and if players find it, well… good for them
+        // Note: this disappears after the house is upgraded !!
+        // Note: also available in farmhand's cabins, somehow?
         if (e.Name.IsEquivalentTo("Maps/FarmHouse"))
             e.Edit(asset =>
             {

@@ -86,7 +86,9 @@ public abstract class Character
         e.LoadFrom(CreateCharacterDialogue, AssetLoadPriority.Medium);
     }
 
-    // TODO: this is not loaded ?
+    // Investigate this ; this code is probably wrong.
+    // Anyway this whole Character class is never used at all in the mod for now.
+    // Perhaps someday, Groundhog will emerge in the backwoods? Or nexus?
     protected void RegisterCharacterSchedules(AssetRequestedEventArgs e)
     {
         if (!e.NameWithoutLocale.IsEquivalentTo($"Characters/schedules/{GetUniqueName()}")) return;

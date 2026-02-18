@@ -7,12 +7,13 @@ namespace TimeLocked.Utils;
 public static class Time
 {
     /// <summary>
-    ///     Make sure the inout parameters are in their allowed/meaningful range.
+    ///     Ensures that the inout parameters end up in their allowed/meaningful ranges.
     ///     This does not affect the Game, it is only a normalization inout utility.
     ///     To affect the Game, see <see cref="WarpInTime" />.
     /// </summary>
     /// <remarks>
-    ///     Going back before the first day loops back to winter year 1.
+    ///     Going back before the very first day loops back to winter year 1.
+    ///     This is by design to avoid having to throw exceptions and provide a fast way to year 2.
     /// </remarks>
     /// <param name="day">Negative and/or arbitrary large values are allowed.</param>
     /// <param name="season">Negative and/or arbitrary large values are allowed.</param>
@@ -20,9 +21,9 @@ public static class Time
     [SuppressMessage("ReSharper", "MemberCanBePrivate.Global")]
     public static void NormalizeDate(ref int day, ref int season, ref int year)
     {
-        // In C# it appears that:  -7 % 4 == -3
+        // In C# it appears that:  -7 % 4 == -3  (mirror? symmetric?)
         season += Math.DivRem(day - 1, 28, out day);
-        // … so we patch DivRem to our needs (-7 % 4 == 1)
+        // … so we patch DivRem to our needs:  -7 % 4 == 1  (cyclic? cyclomatic?)
         if (day < 0)
         {
             day += 28;
@@ -43,14 +44,11 @@ public static class Time
     }
 
     /// <summary>
-    ///     Relative warp in time, using offsets from current day.
-    ///     Allows negative and arbitrary large values for each of its parameters.
+    ///     Warps the player relatively in time, adding offsets to the current day.
+    ///     Allows negative and large values for each of its parameters.
     ///     Will not go back before the first day.  Instead, it will loop back from the winter of year 1.
-    ///     It allows a quick 2-step warp to the second year, from day one, which is nice.
+    ///     This quirk allows a quick 2-step warp to the second year, from day one, which is nice.
     /// </summary>
-    /// <param name="days"></param>
-    /// <param name="seasons"></param>
-    /// <param name="years"></param>
     public static void WarpInTime(int days = 0, int seasons = 0, int years = 0)
     {
         var day = Game1.dayOfMonth + days;

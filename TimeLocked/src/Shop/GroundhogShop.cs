@@ -107,7 +107,7 @@ public class GroundhogShop
 
     private List<GroundhogShopItemsConfig> GetGroundhogShopItems()
     {
-        // TODO: put this data into an Asset to let other mods edit it
+        // Idea: put this data into an Asset to let other mods edit it
 
         var csvPath = PathUtilities.NormalizePath(
             Path.Combine(
@@ -126,6 +126,7 @@ public class GroundhogShop
         var csvData = ReadCsvFile(csvPath);
         var csvLine = 2;
 
+        // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
         foreach (var csvDatum in csvData)
         {
             var shopItem = new GroundhogShopItemsConfig
@@ -149,7 +150,7 @@ public class GroundhogShop
             if (intOk) return parsedInt;
 
             Mod.Monitor.Log(
-                $"Invalid {key} in the CSV at line {line} in {csvPath}",
+                $"Invalid key {key} in the CSV at line {line} in {csvPath}",
                 LogLevel.Warn
             );
             return defaultValue;
