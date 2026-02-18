@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
@@ -19,13 +20,14 @@ namespace TimeLocked;
 // It's pretty bad, since one could access it BEFORE it is Initialized(…) by our ModEntry.
 // Other mods can use the WasInitialized() method, and call Initialize(…) themselves if needed. 
 // https://stardewvalleywiki.com/Modding:Index
+[SuppressMessage("ReSharper", "MemberCanBePrivate.Global")]
 public static class TimeLocked
 {
     private static string _worldHasAnyTimeTotemStateQueryId;
 
     private static IMod _mod;
     private static IModHelper _helper;
-    private static ModConfig _config; // ReSharper disable thrice MemberCanBePrivate.Global because leave me alone
+    private static ModConfig _config;
 
     public static string TimeTotemForwardId { get; private set; }
     public static string TimeTotemBackwardId { get; private set; }
@@ -72,7 +74,7 @@ public static class TimeLocked
         //   - requires fastidious terrain analysis?  (can it even be done? ↓)
         //   - we set the NPC position(s) on asset request, way before everything is loaded
         // - add dialogue lines that are different on each cycle (how?)
-        //Groundhog = new Groundhog(_mod, _helper, "Phil");
+        //Groundhog = new Groundhog(_mod, _helper);
 
         // The shop in itself works, and its contents are connected to the CSV database.
         // We configure it in a spreadsheet, see extra/ for the LibreOffice file.
@@ -281,6 +283,7 @@ public static class TimeLocked
             totem.ResetUsageCount();
         }
 
+        // We might have changed seasons, and the game only updates graphics on the first of each season.
         Game1.setGraphicsForSeason();
 
         // Well, then, let's loop this day like it's Groundhog Day (almost).
