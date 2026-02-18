@@ -1,18 +1,20 @@
 # Time-Locked Valley
 
-You are stuck in a time loop.
+**You are stuck in a time loop.**
 
 Thankfully, the sun is not about to go supernova.
 
-Find the groundhog in the backwoods, it will help you.
+Pending something better, you can craft Time Totems to get out of this predicament.
+
+> Contributions are welcome !
 
 
 ## Features
 
-- A **really** chill experience.
-- Day will loop unless you don't want to.
-- You get to keep your stuff, though.
-- Compatible with `spacechase0.GenericModConfigMenu`.
+- A **really chill** experience.
+- Day will loop unless you don't want it to.
+- You get to keep your stuff and progress, though.
+- Compatible with `spacechase0.GenericModConfigMenu`. _(optional)_
 
 
 ## Contribute
@@ -22,7 +24,18 @@ Find the groundhog in the backwoods, it will help you.
 Edit the `JSON` files in the `i18n/` directory.
 
 > Sorry about making you edit JSON, this bad choice for a format was made by SMAPI.
-> Eventually someone will find us a Weblate instance we can use.
+> Eventually someone will find us a Weblate instance for stardew mods that we can use.
+
+### Code
+
+Fork this mod, make your changes, submit a merge request.
+
+> We're all in this together.
+
+### Game Mechanics
+
+If you want to make it more interesting to get Totems, please do so.  :)
+We'll handle multiple gameplay modes using configuration options, if needed.
 
 
 ## Roadmap
@@ -36,22 +49,34 @@ Edit the `JSON` files in the `i18n/` directory.
 - [x] Allow cumulative uses of the Time Totems
 - [x] Create a Time Totem shop
 - [x] Animate the Time Totem use
-- [ ] Configure the Time Totem shop
+- [x] Totem Usage prompt:
+  - [x] Use only one
+  - [x] Use the whole stack
+  - [x] Cancel
+- [x] Totems crafting recipes
+
+### Left to do
+
+> I am running out of steam for this project, for now.
+> It's actually already quite fun as-is ; we enjoyed playing a few hundred hours of it. 
+
+- [ ] Groundhog NPC (partially done)
+- [ ] Configure the Time Totem shop (partially done)
 - [ ] Integrate the Time Totem shop
-- [ ] Wizard sends a mail after the first day loop?
+  - Wanted to use an NPC for this, but cannot find how to sanely let NPCs open shops
+  - Also it's tricky to position the NPC in the world where it can always be accessed
+  - The backwoods do change a lot in SVE
+- [ ] NPC sends a mail after the first day loop?
 - [ ] Record some stats:
   - [ ] Amount of cycles lived this day
   - [ ] Amount of cycles lived in total (like in Stats)
-- [x] Totem Usage prompt:
-  - [x] Use only one
-  - [x] Use the whole stack (N)
-  - [x] Cancel
 - [ ] Configuration for epilepsy prevention (no flashes)
 - [ ] …
 
+
 ## Stuck ?
 
-Enter these in the SMAPI console: 
+Enter these in the SMAPI console, to get Time Totems:
 
     player_add (O)Bioth.TimeLocked_TimeTotemForward 999
     player_add (O)Bioth.TimeLocked_TimeTotemBackward 999

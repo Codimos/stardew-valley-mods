@@ -30,4 +30,9 @@ public class TimeTotemBackward : TimeTotem
     {
         Time.WarpInTime(-AmountOfUsesThisCycle);
     }
+
+    protected override string GetCraftingRecipeIngredients()
+    {
+        return "709 1 171 1";
+    }
 }

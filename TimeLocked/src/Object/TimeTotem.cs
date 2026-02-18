@@ -26,7 +26,13 @@ internal class MarkAsUsedNetworkMessage
 public abstract class TimeTotem
 {
     protected readonly IModHelper Helper;
+
+    /// <summary>
+    ///     Unique id without the (O) qualifier, eg: "Bioth.TimeLocked_TimeTotem_Forward"
+    ///     Not sure this property is meant to stay, it's redundant. 
+    /// </summary>
     public readonly string Id;
+
     protected readonly IMod Mod;
 
     protected int AmountOfUsesThisCycle;
@@ -39,7 +45,7 @@ public abstract class TimeTotem
     protected TimeTotem(
         IMod mod,
         IModHelper helper,
-        string id // unique id without the (O) qualifier, eg: "Bioth.TimeLocked_TimeTotem"
+        string id
     )
     {
         Mod = mod;
@@ -52,12 +58,18 @@ public abstract class TimeTotem
     }
 
     /// <summary>
-    ///     Override this to provide an identifier that identifies this totem amongst others of this mod.
+    ///     Override this to provide a short slug identifier that identifies this totem amongst others of this mod.
     ///     A single word, lowercase.  Without the mod's unique prefix.
+    ///     This is mostly used in translation keys and such, where using the unique Id is too verbose. 
     /// </summary>
     /// <example>forward</example>
     protected abstract string GetTimeTotemSlug();
 
+    public string GetUniqueId()
+    {
+        return Id;
+    }
+    
     /// <summary>
     ///     Customize the totem's object data in here, and return it.
     /// </summary>
@@ -73,6 +85,7 @@ public abstract class TimeTotem
     {
         RegisterAsObject(e);
         RegisterStrings(e);
+        RegisterCraftingRecipe(e);
     }
 
     protected void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)
@@ -113,6 +126,27 @@ public abstract class TimeTotem
             data[$"Chat_{GetMultipleUsageFeedbackMessageKey()}"] = GetMultipleUsageFeedbackMessageValue();
         });
     }
+
+    /// <summary>
+    ///     See https://wiki.stardewvalley.net/Modding:Recipe_data
+    /// </summary>
+    protected void RegisterCraftingRecipe(AssetRequestedEventArgs e)
+    {
+        if (!e.NameWithoutLocale.IsEquivalentTo("Data/CraftingRecipes")) return;
+
+        e.Edit(asset =>
+        {
+            var data = asset.AsDictionary<string, string>().Data;
+            data[$"{GetUniqueId()}"] = $"{GetCraftingRecipeIngredients()}/Field/{GetUniqueId()}/false/default/";
+        });
+    }
+
+    /// <summary>
+    ///     The crafting recipe ingredients, in the string format described at
+    ///     https://wiki.stardewvalley.net/Modding:Recipe_data 
+    /// </summary>
+    /// <example>"388 5 390 1"  (5 wood and 1 stone)</example>
+    protected abstract string GetCraftingRecipeIngredients();
 
     protected void HandleTotemUsageInput(ButtonPressedEventArgs e)
     {

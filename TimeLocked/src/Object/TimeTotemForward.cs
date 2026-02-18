@@ -15,6 +15,11 @@ public class TimeTotemForward : TimeTotem
     {
     }
 
+    protected override string GetTimeTotemSlug()
+    {
+        return "forward";
+    }
+    
     protected override ObjectData ConfigureObjectData(ObjectData totem)
     {
         totem.SpriteIndex = 0;
@@ -22,13 +27,14 @@ public class TimeTotemForward : TimeTotem
         return totem;
     }
 
-    protected override string GetTimeTotemSlug()
-    {
-        return "forward";
-    }
-
     public override void ApplyEffect()
     {
         Time.WarpInTime(Math.Max(0, AmountOfUsesThisCycle));
+    }
+
+    protected override string GetCraftingRecipeIngredients()
+    {
+        // Rule: ingredients MUST be available at any day of any season (soft locks!)
+        return "390 2 388 2";
     }
 }
