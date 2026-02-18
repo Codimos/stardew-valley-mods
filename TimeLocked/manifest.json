@@ -2,7 +2,7 @@
   "Name": "Time Locked",
   "Author": "Bioth",
   "Version": "0.1.0",
-  "Description": "You are locked in a time loop.  Thankfully, the sun is not about to go supernova.  Find the Groundhog, and together, solutions to this dire predicament.",
+  "Description": "You are locked in a time loop.  Thankfully, the sun is not about to go supernova.",
   "UniqueID": "Bioth.TimeLocked",
   "EntryDll": "TimeLocked.dll",
   "MinimumApiVersion": "3.13.0",
@@ -14,6 +14,10 @@
   },
   "UpdateKeys": [ "Nexus:666999" ],
   "Dependencies": [
+    {
+      "UniqueID": "spacechase0.GenericModConfigMenu",
+      "IsRequired": false
+    },
     {
       "UniqueID": "Platonymous.ModUpdater",
       "IsRequired": false

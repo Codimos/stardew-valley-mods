@@ -33,6 +33,6 @@ public class TimeTotemBackward : TimeTotem
 
     protected override string GetCraftingRecipeIngredients()
     {
-        return "709 1 171 1";
+        return "709 1 171 1 769 1";
     }
 }

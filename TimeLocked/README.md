@@ -1,10 +1,12 @@
 # Time-Locked Valley
 
+![A pixel art hedgehog head emerges from the ground and looks up at a hourglass-like totem.](extra/Logo.png)
+
 **You are stuck in a time loop.**
 
 Thankfully, the sun is not about to go supernova.
 
-Pending something better, you can craft Time Totems to get out of this predicament.
+Pending a more interesting questline, you can craft Time Totems to get out of this predicament.
 
 > Contributions are welcome !
 
@@ -19,11 +21,20 @@ Pending something better, you can craft Time Totems to get out of this predicame
 
 ## Contribute
 
+### License
+
+`CC0` on the art, `MIT` on the code.
+
+SMAPI has its own license.
+So does Stardew Valley.
+
+> We are affiliated with neither.
+
 ### Translations
 
 Edit the `JSON` files in the `i18n/` directory.
 
-> Sorry about making you edit JSON, this bad choice for a format was made by SMAPI.
+> Sorry about making you edit JSON, this choice for a format was made by SMAPI.
 > Eventually someone will find us a Weblate instance for stardew mods that we can use.
 
 ### Code
@@ -70,6 +81,7 @@ We'll handle multiple gameplay modes using configuration options, if needed.
 - [ ] Record some stats:
   - [ ] Amount of cycles lived this day
   - [ ] Amount of cycles lived in total (like in Stats)
+- [ ] Configuration for messing with Game's Stats for another experience
 - [ ] Configuration for epilepsy prevention (no flashes)
 - [ ] …
 

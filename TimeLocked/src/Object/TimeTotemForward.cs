@@ -34,7 +34,7 @@ public class TimeTotemForward : TimeTotem
 
     protected override string GetCraftingRecipeIngredients()
     {
-        // Rule: ingredients MUST be available at any day of any season (soft locks!)
-        return "390 2 388 2";
+        // Rule: ingredients MUST be available at any day of any season of any year (soft locks!)
+        return "388 1";
     }
 }

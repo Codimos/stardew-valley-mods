@@ -108,6 +108,7 @@ public class GroundhogShop
     private List<GroundhogShopItemsConfig> GetGroundhogShopItems()
     {
         // Idea: put this data into an Asset to let other mods edit it
+        // Idea: nuke this all and make a proper CSV data importer
 
         var csvPath = PathUtilities.NormalizePath(
             Path.Combine(
@@ -157,11 +158,11 @@ public class GroundhogShop
         }
     }
 
-
     /// <summary>
     ///     Homemade CSV parser with a lot of drawbacks and issues.
     ///     But I could not manage to load a proper, external (nuget) CSV reader solution into this mod.
     ///     Also, JSON SUCKS HARD as a configuration format.  It was never meant to be read/written by humans.
+    ///     Finally, using spreadsheet software has actually been pretty nice in hindsight.
     /// </summary>
     private static List<Dictionary<string, string>> ReadCsvFile(string filePath, string delimiter = ",")
     {
