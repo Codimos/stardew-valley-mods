@@ -14,8 +14,9 @@ Pending a more interesting questline, you can craft Time Totems to get out of th
 ## Features
 
 - A **really chill** experience.
+- Live perfect days like Bill Murray in Groundhog Day.
 - Day will loop unless you don't want it to.
-- You get to keep your stuff and progress, though.
+- You get to keep your stuff and progress.
 - Compatible with `spacechase0.GenericModConfigMenu`. _(optional)_
 
 
