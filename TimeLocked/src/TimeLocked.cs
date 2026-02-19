@@ -1,12 +1,11 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using HarmonyLib;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
-using StardewValley.Delegates;
-using StardewValley.Triggers;
 using TimeLocked.Character;
 using TimeLocked.Object;
 using TimeLocked.Shop;
@@ -83,26 +82,27 @@ public static class TimeLocked
         _helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
         _helper.Events.Content.AssetRequested += Content_AssetRequested;
         _helper.Events.Input.ButtonPressed += Input_ButtonPressed;
-
+        
         // Game1._newDayAfterFade() starts by raising "DayEnding", let's use that to loop.
-        TriggerActionManager.RegisterAction(
-            $"{_mod.ModManifest.UniqueID}_DayEnding",
-            (string[] _, TriggerActionContext context, out string error) =>
-            {
-                error = "";
-                if (context.Trigger != TriggerActionManager.trigger_dayEnding) return true;
-                LoopDayPerhaps();
-                return true;
-            }
-        );
-
-        // LEGACY ; might still be useful to revert to this if the above action fails on some edge cases.
-        // Harmony is pretty clever and useful, but I'd rather rely on exposed events if we can.
-        // var harmony = new Harmony(_mod.ModManifest.UniqueID);
-        // harmony.Patch(
-        //     AccessTools.Method(typeof(Game1), "_newDayAfterFade"),
-        //     new HarmonyMethod(typeof(TimeLocked), nameof(LoopDayPerhaps))
+        // Sadly this does not work as-is ; we're probably using TriggerActionManager wrong.
+        // TriggerActionManager.RegisterAction(
+        //     $"{_mod.ModManifest.UniqueID}_DayEnding",
+        //     (string[] _, TriggerActionContext context, out string error) =>
+        //     {
+        //         error = "";
+        //         if (context.Trigger != TriggerActionManager.trigger_dayEnding) return true;
+        //         LoopDayPerhaps();
+        //         return true;
+        //     }
         // );
+
+        // … So we use Harmony instead.
+        // Harmony is pretty clever and useful, but I'd rather rely on exposed events if we can.
+        var harmony = new Harmony(_mod.ModManifest.UniqueID);
+        harmony.Patch(
+            AccessTools.Method(typeof(Game1), "_newDayAfterFade"),
+            new HarmonyMethod(typeof(TimeLocked), nameof(LoopDayPerhaps))
+        );
     }
 
     private static bool WasInitialized()
